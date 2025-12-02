@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health AI Assistant - Medical Chatbot</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <span class="logo-text">Health AI</span>
+                </div>
+                <nav class="nav">
+                    <a href="#" class="nav-link active">Chat</a>
+                    <a href="#" class="nav-link">History</a>
+                    <a href="#" class="nav-link">Settings</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Chat Container -->
+            <div class="chat-container">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <button class="new-chat-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        New Chat
+                    </button>
+                    
+                    <div class="chat-history">
+                        <h3 class="history-title">Recent Conversations</h3>
+                        <div class="history-list">
+                            <div class="history-item active">
+                                <div class="history-icon">💬</div>
+                                <div class="history-content">
+                                    <div class="history-text">Diabetes symptoms</div>
+                                    <div class="history-time">Today, 10:30 AM</div>
+                                </div>
+                            </div>
+                            <div class="history-item">
+                                <div class="history-icon">💊</div>
+                                <div class="history-content">
+                                    <div class="history-text">Medication side effects</div>
+                                    <div class="history-time">Yesterday</div>
+                                </div>
+                            </div>
+                            <div class="history-item">
+                                <div class="history-icon">🏥</div>
+                                <div class="history-content">
+                                    <div class="history-text">Blood pressure management</div>
+                                    <div class="history-time">2 days ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-footer">
+                        <div class="model-info">
+                            <div class="model-status">
+                                <span class="status-dot"></span>
+                                <span>Model Active</span>
+                            </div>
+                            <div class="model-name">BioMistral-7B</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Chat Area -->
+                <div class="chat-area">
+                    <!-- Welcome Screen -->
+                    <div class="welcome-screen" id="welcomeScreen">
+                        <div class="welcome-content">
+                            <div class="welcome-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                            </div>
+                            <h1 class="welcome-title">Welcome to Health AI Assistant</h1>
+                            <p class="welcome-subtitle">Your AI-powered medical information companion</p>
+                            
+                            <div class="example-prompts">
+                                <h3>Try asking about:</h3>
+                                <div class="prompt-grid">
+                                    <button class="prompt-card" onclick="sendExample('What are the symptoms of diabetes?')">
+                                        <div class="prompt-icon">🩺</div>
+                                        <div class="prompt-text">Diabetes symptoms</div>
+                                    </button>
+                                    <button class="prompt-card" onclick="sendExample('How can I lower my blood pressure naturally?')">
+                                        <div class="prompt-icon">❤️</div>
+                                        <div class="prompt-text">Blood pressure tips</div>
+                                    </button>
+                                    <button class="prompt-card" onclick="sendExample('What causes migraines?')">
+                                        <div class="prompt-icon">🧠</div>
+                                        <div class="prompt-text">Migraine causes</div>
+                                    </button>
+                                    <button class="prompt-card" onclick="sendExample('Side effects of antibiotics')">
+                                        <div class="prompt-icon">💊</div>
+                                        <div class="prompt-text">Medication info</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="disclaimer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="8" x2="12" y2="12"/>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                                </svg>
+                                <p>This AI assistant provides general medical information only. Always consult with a qualified healthcare professional for medical advice.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Messages Container -->
+                    <div class="messages-container" id="messagesContainer" style="display: none;">
+                        <div class="messages" id="messages">
+                            <!-- Messages will be added here dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="input-area">
+                        <div class="input-container">
+                            <textarea 
+                                id="messageInput" 
+                                class="message-input" 
+                                placeholder="Ask a medical question..."
+                                rows="1"
+                            ></textarea>
+                            <div class="input-actions">
+                                <button class="settings-btn" id="settingsBtn" title="Settings">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <circle cx="12" cy="12" r="3"/>
+                                        <path d="M12 1v6m0 6v6M5.6 5.6l4.2 4.2m4.2 4.2l4.2 4.2M1 12h6m6 0h6M5.6 18.4l4.2-4.2m4.2-4.2l4.2-4.2"/>
+                                    </svg>
+                                </button>
+                                <button class="send-btn" id="sendBtn" disabled>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <line x1="22" y1="2" x2="11" y2="13"/>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="input-footer">
+                            <span class="char-count" id="charCount">0 / 500</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Panel -->
+                <div class="settings-panel" id="settingsPanel">
+                    <div class="settings-header">
+                        <h3>Generation Settings</h3>
+                        <button class="close-settings" id="closeSettings">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="settings-content">
+                        <div class="setting-group">
+                            <label for="maxTokens">Max Tokens</label>
+                            <input type="range" id="maxTokens" min="50" max="300" value="150" step="10">
+                            <span class="setting-value" id="maxTokensValue">150</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="temperature">Temperature</label>
+                            <input type="range" id="temperature" min="0.1" max="1.0" value="0.7" step="0.1">
+                            <span class="setting-value" id="temperatureValue">0.7</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="topP">Top P</label>
+                            <input type="range" id="topP" min="0.1" max="1.0" value="0.9" step="0.1">
+                            <span class="setting-value" id="topPValue">0.9</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>Generating response...</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
