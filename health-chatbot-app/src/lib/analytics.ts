@@ -27,6 +27,10 @@ export const AnalyticsService = {
         localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(trimmedLogs));
     },
 
+    trackSessionStart: (userId: string) => {
+        AnalyticsService.logEvent('Session started', userId, 'success');
+    },
+
     getLogs: (): ActivityLog[] => {
         if (typeof window === 'undefined') return [];
         const stored = localStorage.getItem(STORAGE_KEYS.LOGS);

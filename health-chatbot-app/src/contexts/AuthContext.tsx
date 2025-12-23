@@ -1,32 +1,27 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User as FirebaseUser, onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase/config';
-import { getUserData } from '@/lib/firebase/auth';
+import { account, avatars } from '@/lib/appwrite';
 import { User } from '@/types';
-import { mockAuth } from '@/lib/mock-auth';
+import { useRouter } from 'next/navigation';
+import { ID } from 'appwrite';
 
 interface AuthContextType {
     user: User | null;
-    firebaseUser: FirebaseUser | null;
     loading: boolean;
     isAdmin: boolean;
-    isMockMode: boolean;
-    login: (email: string) => Promise<void>;
-    signup: (email: string, name: string) => Promise<void>;
-    logout: () => Promise<void>;
+    login: (email: string, password: string) => Promise<void>;
+    signup: (email: string, password: string, name: string) => Promise<void>;
+    logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
     user: null,
-    firebaseUser: null,
     loading: true,
     isAdmin: false,
-    isMockMode: false,
     login: async () => { },
     signup: async () => { },
-    logout: async () => { },
+    logout: () => { },
 });
 
 export const useAuth = () => {
@@ -38,107 +33,106 @@ export const useAuth = () => {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
-    const [isMockMode, setIsMockMode] = useState(true);
+    const router = useRouter();
 
     useEffect(() => {
-        // Check if we should use mock mode (e.g. if firebase config is missing or explicit flag)
-        const checkMockMode = () => {
-            if (isMockMode) return () => { }; // Skip Firebase if in mock mode
+        const loadUser = async () => {
             try {
-                if (!auth) throw new Error('No auth');
-                // Try to listen to auth state
-                const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-                    setFirebaseUser(firebaseUser);
-                    if (firebaseUser) {
-                        const userData = await getUserData(firebaseUser.uid);
-                        if (userData) {
-                            const adminUid = process.env.NEXT_PUBLIC_ADMIN_UID;
-                            const adminEmails = ['vivekchudasama39@gmail.com'];
-                            const role = (firebaseUser.uid === adminUid || (firebaseUser.email && adminEmails.includes(firebaseUser.email))) ? 'admin' : (userData.role || 'user');
+                const sessionUser = await account.get();
+                // Get avatar
+                const avatarUrl = avatars.getInitials(sessionUser.name).toString();
 
-                            setUser({
-                                uid: firebaseUser.uid,
-                                email: firebaseUser.email,
-                                displayName: firebaseUser.displayName,
-                                photoURL: firebaseUser.photoURL,
-                                emailVerified: firebaseUser.emailVerified,
-                                role: role,
-                                createdAt: userData.createdAt?.toDate() || new Date(),
-                                lastActive: userData.lastActive?.toDate() || new Date(),
-                                settings: userData.settings || {
-                                    defaultMaxTokens: 150,
-                                    defaultTemperature: 0.7,
-                                    defaultTopP: 0.9,
-                                    notifications: true,
-                                    theme: 'system',
-                                },
-                                stats: userData.stats || {
-                                    totalChats: 0,
-                                    totalMessages: 0,
-                                    totalReports: 0,
-                                },
-                            });
-                        }
-                    } else {
-                        setUser(null);
-                    }
-                    setLoading(false);
-                }, (error) => {
-                    console.warn("Firebase Auth Error, switching to Mock Mode:", error);
-                    setIsMockMode(true);
-                    setLoading(false);
+                setUser({
+                    uid: sessionUser.$id,
+                    email: sessionUser.email,
+                    displayName: sessionUser.name,
+                    photoURL: avatarUrl,
+                    role: sessionUser.email === 'vivekchudasama39@gmail.com' ? 'admin' : 'user',
+                    emailVerified: sessionUser.emailVerification,
+                    createdAt: new Date(sessionUser.$createdAt),
+                    lastActive: new Date(sessionUser.$updatedAt),
+                    settings: {
+                        defaultMaxTokens: 150,
+                        defaultTemperature: 0.7,
+                        defaultTopP: 0.9,
+                        notifications: true,
+                        theme: 'system',
+                    },
+                    stats: {
+                        totalChats: 0,
+                        totalMessages: 0,
+                        totalReports: 0,
+                    },
                 });
-                return unsubscribe;
-            } catch (e) {
-                console.warn("Firebase not configured, switching to Mock Mode");
-                setIsMockMode(true);
+            } catch (error) {
+                // Not logged in
+                setUser(null);
+            } finally {
                 setLoading(false);
-                return () => { };
             }
         };
 
-        const unsubscribe = checkMockMode();
+        loadUser();
+    }, []);
 
-        // If in mock mode, load user from local storage
-        if (isMockMode) {
-            const mockUser = mockAuth.getCurrentUser();
-            setUser(mockUser);
-            setLoading(false);
+    const login = async (email: string, password: string) => {
+        try {
+            await account.deleteSession('current');
+        } catch (error) {
+            // Ignore if no session exists or if it fails for other reasons (e.g. network)
+            // We proceed to try to create a new session anyway.
         }
 
-        return () => unsubscribe();
-    }, [isMockMode]);
+        // Appwrite createEmailPasswordSession takes (email, password)
+        await account.createEmailPasswordSession(email, password);
+        const sessionUser = await account.get();
+        const avatarUrl = avatars.getInitials(sessionUser.name).toString();
 
-    const login = async (email: string) => {
-        if (isMockMode) {
-            const user = await mockAuth.signIn(email);
-            setUser(user);
-        }
+        setUser({
+            uid: sessionUser.$id,
+            email: sessionUser.email,
+            displayName: sessionUser.name,
+            photoURL: avatarUrl,
+            role: sessionUser.email === 'vivekchudasama39@gmail.com' ? 'admin' : 'user',
+            emailVerified: sessionUser.emailVerification,
+            createdAt: new Date(sessionUser.$createdAt),
+            lastActive: new Date(sessionUser.$updatedAt),
+            settings: {
+                defaultMaxTokens: 150,
+                defaultTemperature: 0.7,
+                defaultTopP: 0.9,
+                notifications: true,
+                theme: 'system',
+            },
+            stats: {
+                totalChats: 0,
+                totalMessages: 0,
+                totalReports: 0,
+            },
+        });
     };
 
-    const signup = async (email: string, name: string) => {
-        if (isMockMode) {
-            const user = await mockAuth.signUp(email, name);
-            setUser(user);
-        }
+    const signup = async (email: string, password: string, name: string) => {
+        await account.create(ID.unique(), email, password, name);
+        await login(email, password);
     };
 
     const logout = async () => {
-        if (isMockMode) {
-            await mockAuth.signOut();
+        try {
+            await account.deleteSession('current');
             setUser(null);
-        } else {
-            await auth.signOut();
+            router.push('/login');
+        } catch (error) {
+            console.error('Logout failed', error);
         }
     };
 
     const isAdmin = user?.role === 'admin';
 
     return (
-        <AuthContext.Provider value={{ user, firebaseUser, loading, isAdmin, isMockMode, login, signup, logout }}>
+        <AuthContext.Provider value={{ user, loading, isAdmin, login, signup, logout }}>
             {children}
         </AuthContext.Provider>
     );

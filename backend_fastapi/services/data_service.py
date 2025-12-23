@@ -1,7 +1,10 @@
 import pandas as pd
 import os
 
-DATA_DIR = "backend_fastapi/data"
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 def save_csv(file_path: str):
     # This is already handled by the upload route, but we can add validation here if needed

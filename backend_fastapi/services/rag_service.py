@@ -5,12 +5,15 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 import os
 
 # Initialize Vector Store
-VECTOR_DB_DIR = "backend_fastapi/chroma_db"
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+VECTOR_DB_DIR = os.path.join(BASE_DIR, "chroma_db")
 # Use local embeddings to avoid API rate limits
 embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 def get_vectorstore():
-    return Chroma(persist_directory=VECTOR_DB_DIR, embedding_function=embeddings)
+    return Chroma(persist_directory=VECTOR_DB_DIR, embedding_function=embeddings, collection_metadata={"hnsw:space": "cosine"})
 
 async def ingest_document(file_path: str) -> int:
     """
@@ -38,4 +41,4 @@ async def ingest_document(file_path: str) -> int:
 
 def get_retriever():
     vectorstore = get_vectorstore()
-    return vectorstore.as_retriever(search_kwargs={"k": 3})
+    return vectorstore.as_retriever(search_kwargs={"k": 5})

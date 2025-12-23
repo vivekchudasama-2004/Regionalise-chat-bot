@@ -2,17 +2,19 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
-type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
     theme: Theme;
     setTheme: (theme: Theme) => void;
+    resolvedTheme: 'light' | 'dark';
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [theme, setTheme] = useState<Theme>('system');
+    const [theme, setTheme] = useState<Theme>('dark');
+    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -30,22 +32,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const root = window.document.documentElement;
         root.classList.remove('light', 'dark');
 
-        if (theme === 'system') {
-            const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            root.classList.add(systemTheme);
-        } else {
-            root.classList.add(theme);
-        }
-
+        root.classList.add(theme);
+        setResolvedTheme(theme);
         localStorage.setItem('theme', theme);
     }, [theme, mounted]);
 
-    if (!mounted) {
-        return <>{children}</>;
-    }
+    // During SSR or before mount, render with default dark theme class
+    useEffect(() => {
+        if (!mounted) {
+            document.documentElement.classList.add('dark');
+        }
+    }, []);
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
             {children}
         </ThemeContext.Provider>
     );
@@ -54,7 +54,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme() {
     const context = useContext(ThemeContext);
     if (context === undefined) {
-        throw new Error('useTheme must be used within a ThemeProvider');
+        // Return a default value during SSR instead of throwing
+        return {
+            theme: 'dark' as Theme,
+            setTheme: () => { },
+            resolvedTheme: 'dark' as const
+        };
     }
     return context;
 }

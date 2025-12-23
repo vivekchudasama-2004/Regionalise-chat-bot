@@ -7,41 +7,50 @@ from typing import List
 
 router = APIRouter()
 
-UPLOAD_DIR = "backend_fastapi/data"
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+UPLOAD_DIR = os.path.join(BASE_DIR, "data")
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(files: List[UploadFile] = File(...)):
     """
-    Upload a document (PDF, TXT, CSV).
+    Upload multiple documents (PDF, TXT, CSV).
     - PDF/TXT: Ingested into Vector Store.
     - CSV: Saved for Data Analysis.
     """
-    file_extension = file.filename.split(".")[-1].lower()
-    
-    if file_extension not in ["pdf", "txt", "csv"]:
-        raise HTTPException(status_code=400, detail="Unsupported file type. Use PDF, TXT, or CSV.")
-
     if not os.path.exists(UPLOAD_DIR):
         os.makedirs(UPLOAD_DIR)
 
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    results = []
     
-    # Save file locally
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    try:
-        if file_extension == "csv":
-            # Just save CSV for the agent to use later
-            return {"message": f"CSV {file.filename} uploaded successfully for analysis.", "type": "csv", "path": file_path}
+    for file in files:
+        file_extension = file.filename.split(".")[-1].lower()
         
-        else:
-            # Ingest PDF/TXT into Vector Store
-            num_chunks = await ingest_document(file_path)
-            return {"message": f"Document {file.filename} ingested successfully.", "chunks": num_chunks, "type": "text"}
-            
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
+        if file_extension not in ["pdf", "txt", "csv"]:
+            results.append({"filename": file.filename, "status": "skipped", "reason": "Unsupported file type"})
+            continue
+
+        file_path = os.path.join(UPLOAD_DIR, file.filename)
+        
+        try:
+            # Save file locally
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+                
+            if file_extension == "csv":
+                results.append({"filename": file.filename, "status": "success", "type": "csv", "message": "Saved for analysis"})
+            else:
+                # Ingest PDF/TXT into Vector Store
+                # We await here, assuming sequential ingestion is acceptable for now.
+                # For large batches, background tasks would be better, but avoiding complexity.
+                num_chunks = await ingest_document(file_path)
+                results.append({"filename": file.filename, "status": "success", "type": "text", "chunks": num_chunks})
+                
+        except Exception as e:
+            results.append({"filename": file.filename, "status": "error", "error": str(e)})
+
+    return {"message": f"Processed {len(files)} files", "results": results}
 
 @router.get("/files")
 async def list_files():
@@ -60,3 +69,16 @@ async def list_files():
                 "type": filename.split(".")[-1].lower()
             })
     return files
+
+@router.delete("/files/{filename}")
+async def delete_file(filename: str):
+    """Delete an uploaded file."""
+    file_path = os.path.join(UPLOAD_DIR, filename)
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    try:
+        os.remove(file_path)
+        return {"message": f"File {filename} deleted successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting file: {str(e)}")

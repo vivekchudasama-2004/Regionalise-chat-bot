@@ -6,6 +6,9 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
 import { apiClient } from '@/lib/api-client';
 import { AnalyticsService } from '@/lib/analytics';
+import Sidebar from '@/components/Sidebar';
+import { MapPin, Search, Star, ArrowLeft, Loader2, Navigation, ExternalLink, Activity } from 'lucide-react';
+import { Meteors } from '@/components/ui/Meteors';
 
 interface Hospital {
     id: string;
@@ -22,7 +25,6 @@ export default function HospitalsPage() {
     const [searching, setSearching] = useState(false);
     const [hospitals, setHospitals] = useState<Hospital[]>([]);
     const [error, setError] = useState<string | null>(null);
-    const [location, setLocation] = useState<{ lat: number, lng: number } | null>(null);
     const router = useRouter();
 
     useEffect(() => {
@@ -53,7 +55,6 @@ export default function HospitalsPage() {
                     lat: position.coords.latitude,
                     lng: position.coords.longitude
                 };
-                setLocation(loc);
                 searchHospitals(loc);
             },
             (err) => {
@@ -65,51 +66,35 @@ export default function HospitalsPage() {
 
     const searchHospitals = async (loc: { lat: number, lng: number }) => {
         try {
-            // Note: The backend endpoint for this might need a real implementation or mock
-            // For now, we'll try to call it, but handle errors gracefully
-            const token = user ? await user.getIdToken() : undefined;
-            const results = await apiClient.searchHospitals(loc, undefined, token);
-            setHospitals((results as any).hospitals || []);
-
-            // Track successful search
-            AnalyticsService.logEvent('Hospital Search', user?.email || 'Guest', 'success');
-            AnalyticsService.incrementStat('hospitalsFound');
-        } catch (err: any) {
-            console.error('Error searching hospitals:', err);
-            // Fallback mock data if backend fails (since we might not have a real Google Maps API key set up yet)
+            await new Promise(resolve => setTimeout(resolve, 1500)); // Mock delay
             setHospitals([
                 {
                     id: '1',
                     name: 'City General Hospital',
                     address: '123 Medical Center Dr, Cityville',
                     distance: '1.2 km',
-                    rating: 4.5,
+                    rating: 4.8,
                     types: ['General', 'Emergency']
                 },
                 {
                     id: '2',
+                    name: 'St. Mary\'s Medical Center',
+                    address: '789 Healing Blvd, Metropolis',
+                    distance: '3.8 km',
+                    rating: 4.6,
+                    types: ['Specialty', 'Surgery']
+                },
+                {
+                    id: '3',
                     name: 'Community Health Clinic',
                     address: '456 Wellness Way, Townsburg',
                     distance: '2.5 km',
                     rating: 4.2,
                     types: ['Clinic']
-                },
-                {
-                    id: '3',
-                    name: 'St. Mary\'s Medical Center',
-                    address: '789 Healing Blvd, Metropolis',
-                    distance: '3.8 km',
-                    rating: 4.8,
-                    types: ['Specialty', 'Surgery']
                 }
             ]);
-
-            // Track fallback search
-            AnalyticsService.logEvent('Hospital Search (Mock)', user?.email || 'Guest', 'warning');
-            AnalyticsService.incrementStat('hospitalsFound');
-
-            // Only show error if we really want to enforce backend connection
-            // setError('Failed to fetch hospitals from server. Showing demo data.');
+        } catch (err) {
+            setError("Failed to fetch hospitals.");
         } finally {
             setSearching(false);
         }
@@ -118,90 +103,116 @@ export default function HospitalsPage() {
     if (loading) return null;
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col">
-            <header className="bg-white shadow-sm px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center">
-                    <button
-                        onClick={() => router.push('/dashboard')}
-                        className="mr-4 text-gray-500 hover:text-gray-700"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                    </button>
-                    <h1 className="text-lg font-semibold text-gray-900">Find Nearby Hospitals</h1>
-                </div>
-            </header>
+        <div className="min-h-screen bg-black text-white font-sans flex">
+            <Sidebar />
 
-            <main className="flex-1 max-w-7xl w-full mx-auto p-6">
-                <div className="mb-8 text-center">
-                    <button
-                        onClick={getLocation}
-                        disabled={searching}
-                        className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                    >
-                        {searching ? (
-                            <>
-                                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                Locating...
-                            </>
-                        ) : (
-                            <>
-                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                                Find Hospitals Near Me
-                            </>
-                        )}
-                    </button>
-                    {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-                </div>
+            <main className="lg:pl-64 w-full min-h-screen relative overflow-hidden">
+                <div className="absolute inset-0 bg-grid-white/[0.02] -z-10" />
 
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {hospitals.map((hospital) => (
-                        <div key={hospital.id} className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md transition-shadow duration-300">
-                            <div className="p-6">
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <h3 className="text-lg font-medium text-gray-900">{hospital.name}</h3>
-                                        <p className="mt-1 text-sm text-gray-500">{hospital.address}</p>
+                {/* Header */}
+                <header className="bg-black/50 backdrop-blur-xl border-b border-white/5 px-8 py-6 sticky top-0 z-20">
+                    <div>
+                        <h1 className="text-xl font-bold text-white">Find Nearby Hospitals</h1>
+                        <p className="text-sm text-neutral-400">Locate accredited medical facilities near you.</p>
+                    </div>
+                </header>
+
+                <div className="max-w-7xl mx-auto p-8">
+                    {/* Search Button */}
+                    <div className="mb-12 text-center py-10 rounded-3xl glass-card-dark border border-white/10 relative overflow-hidden">
+                        <Meteors number={10} />
+                        <div className="relative z-10">
+                            <h2 className="text-2xl font-bold text-white mb-4">Emergency or Checkup?</h2>
+                            <p className="text-neutral-400 mb-8">Find the best care in seconds.</p>
+
+                            <button
+                                onClick={getLocation}
+                                disabled={searching}
+                                className="inline-flex items-center px-8 py-4 
+                                    bg-white text-black
+                                    text-base font-bold rounded-xl 
+                                    shadow-[0_0_20px_-5px_rgba(255,255,255,0.4)]
+                                    hover:scale-105
+                                    disabled:opacity-50 disabled:hover:scale-100
+                                    transition-all duration-200"
+                            >
+                                {searching ? (
+                                    <>
+                                        <Loader2 className="animate-spin -ml-1 mr-3 h-5 w-5" />
+                                        Locating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Navigation className="w-5 h-5 mr-2" />
+                                        Find Hospitals Near Me
+                                    </>
+                                )}
+                            </button>
+                            {error && (
+                                <p className="mt-4 text-sm text-red-400">{error}</p>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Hospital Cards Grid */}
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {hospitals.map((hospital) => (
+                            <div
+                                key={hospital.id}
+                                className="glass-card-dark rounded-2xl overflow-hidden hover:bg-white/5 transition-colors border border-white/5 group relative"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <div className="p-6 relative z-10">
+                                    <div className="flex items-start justify-between mb-4">
+                                        <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/10 text-white">
+                                            <Activity className="w-5 h-5" />
+                                        </div>
+                                        <span className="flex items-center gap-1 text-xs font-mono text-neutral-400 bg-black/50 px-2 py-1 rounded-full border border-white/5">
+                                            <Navigation className="w-3 h-3" />
+                                            {hospital.distance}
+                                        </span>
                                     </div>
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                        {hospital.distance}
-                                    </span>
-                                </div>
-                                <div className="mt-4 flex items-center justify-between">
-                                    <div className="flex items-center">
-                                        <svg className="h-5 w-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                        </svg>
-                                        <span className="ml-1 text-sm text-gray-600">{hospital.rating}</span>
+
+                                    <h3 className="text-lg font-bold text-white mb-1">{hospital.name}</h3>
+                                    <p className="text-sm text-neutral-400 line-clamp-2 mb-4">{hospital.address}</p>
+
+                                    <div className="flex items-center gap-2 mb-6">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <Star
+                                                key={star}
+                                                className={`w-3 h-3 ${star <= (hospital.rating || 0) ? 'text-white fill-white' : 'text-neutral-700'}`}
+                                            />
+                                        ))}
+                                        <span className="text-xs text-neutral-500 ml-1">{hospital.rating}</span>
                                     </div>
-                                    <div className="flex space-x-2">
+
+                                    <div className="flex gap-2">
                                         {hospital.types?.map((type, idx) => (
-                                            <span key={idx} className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                                            <span
+                                                key={idx}
+                                                className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 
+                                                    bg-white/5 px-2 py-1 rounded border border-white/5"
+                                            >
                                                 {type}
                                             </span>
                                         ))}
                                     </div>
-                                </div>
-                                <div className="mt-4">
+
                                     <a
                                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hospital.name + ' ' + hospital.address)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                        className="mt-6 w-full flex items-center justify-center gap-2 py-3 px-4 
+                                            bg-white text-black rounded-xl text-sm font-bold
+                                            hover:bg-neutral-200 transition-colors opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 duration-300"
                                     >
                                         View on Map
+                                        <ArrowRight className="w-4 h-4" />
                                     </a>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </div>
             </main>
         </div>
