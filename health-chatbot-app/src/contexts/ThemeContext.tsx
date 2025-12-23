@@ -13,8 +13,8 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [theme, setTheme] = useState<Theme>('dark');
-    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
+    const [theme, setTheme] = useState<Theme>('light');
+    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -23,6 +23,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const savedTheme = localStorage.getItem('theme') as Theme;
         if (savedTheme) {
             setTheme(savedTheme);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            setTheme('dark');
         }
     }, []);
 
@@ -37,12 +39,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('theme', theme);
     }, [theme, mounted]);
 
-    // During SSR or before mount, render with default dark theme class
-    useEffect(() => {
-        if (!mounted) {
-            document.documentElement.classList.add('dark');
-        }
-    }, []);
+    // Removed the forced dark mode effect to prevent overriding user preference
+
 
     return (
         <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
@@ -54,11 +52,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme() {
     const context = useContext(ThemeContext);
     if (context === undefined) {
-        // Return a default value during SSR instead of throwing
+        // Return a default value during SSR instead of throwing - defaulting to light
         return {
-            theme: 'dark' as Theme,
+            theme: 'light' as Theme,
             setTheme: () => { },
-            resolvedTheme: 'dark' as const
+            resolvedTheme: 'light' as const
         };
     }
     return context;

@@ -51,17 +51,33 @@ class ApiClient {
     }
 
     // Report endpoints
-    async analyzeReport(data: { reportId?: string, fileUrl?: string, text?: string }, token: string) {
-        // Call the Next.js API route directly, not the external backend
-        const response = await fetch('/api/analyze-report', {
+    async analyzeReport(data: { file?: File, text?: string }, token: string) {
+        const formData = new FormData();
+
+        if (data.file) {
+            formData.append('file', data.file);
+        }
+
+        if (data.text) {
+            formData.append('text', data.text);
+        }
+
+        const response = await fetch(`${API_BASE_URL}/reports/analyze`, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
+                // Content-Type is likely automatically set with boundary for FormData
             },
-            body: JSON.stringify(data)
+            body: formData
         });
-        return response.json();
+
+        const responseData = await response.json();
+
+        if (!response.ok) {
+            throw new Error(responseData.detail || 'Failed to analyze report');
+        }
+
+        return responseData;
     }
 
     // Hospital endpoints
@@ -79,6 +95,22 @@ class ApiClient {
             method: 'GET',
             token
         });
+    }
+
+    // Notification endpoints
+    async sendLoginNotification(userData: { userId: string, email: string, name: string, timestamp: string }, token?: string) {
+        // This is a fire-and-forget call usually, but we await it to ensure it sends
+        try {
+            return await this.request('/notifications/login', {
+                method: 'POST',
+                body: JSON.stringify(userData),
+                token
+            });
+        } catch (error) {
+            console.error("Failed to send login notification:", error);
+            // We suppress error so it doesn't block login
+            return { success: false };
+        }
     }
 }
 

@@ -9,6 +9,11 @@ export interface User {
     emailVerified: boolean;
     createdAt: Date;
     lastActive: Date;
+    prefs?: {
+        language?: string;
+        onboardingCompleted?: boolean;
+        [key: string]: any;
+    };
     settings: UserSettings;
     stats: UserStats;
 }

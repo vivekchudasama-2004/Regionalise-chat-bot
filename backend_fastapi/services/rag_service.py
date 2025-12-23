@@ -29,7 +29,7 @@ async def ingest_document(file_path: str) -> int:
     documents = loader.load()
     
     # Split text
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=2000, chunk_overlap=400)
     chunks = text_splitter.split_documents(documents)
     
     # Add to Vector Store
@@ -41,4 +41,4 @@ async def ingest_document(file_path: str) -> int:
 
 def get_retriever():
     vectorstore = get_vectorstore()
-    return vectorstore.as_retriever(search_kwargs={"k": 5})
+    return vectorstore.as_retriever(search_kwargs={"k": 100})

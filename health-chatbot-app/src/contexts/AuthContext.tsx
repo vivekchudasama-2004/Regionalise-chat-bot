@@ -5,6 +5,7 @@ import { account, avatars } from '@/lib/appwrite';
 import { User } from '@/types';
 import { useRouter } from 'next/navigation';
 import { ID } from 'appwrite';
+import { apiClient } from '@/lib/api-client';
 
 interface AuthContextType {
     user: User | null;
@@ -13,6 +14,7 @@ interface AuthContextType {
     login: (email: string, password: string) => Promise<void>;
     signup: (email: string, password: string, name: string) => Promise<void>;
     logout: () => void;
+    updatePreferences: (prefs: Partial<User['prefs']>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -22,6 +24,7 @@ const AuthContext = createContext<AuthContextType>({
     login: async () => { },
     signup: async () => { },
     logout: () => { },
+    updatePreferences: async () => { },
 });
 
 export const useAuth = () => {
@@ -53,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     emailVerified: sessionUser.emailVerification,
                     createdAt: new Date(sessionUser.$createdAt),
                     lastActive: new Date(sessionUser.$updatedAt),
+                    prefs: sessionUser.prefs || {}, // Load preferences from Appwrite
                     settings: {
                         defaultMaxTokens: 150,
                         defaultTemperature: 0.7,
@@ -81,11 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             await account.deleteSession('current');
         } catch (error) {
-            // Ignore if no session exists or if it fails for other reasons (e.g. network)
-            // We proceed to try to create a new session anyway.
+            // Ignore if no session exists
         }
 
-        // Appwrite createEmailPasswordSession takes (email, password)
         await account.createEmailPasswordSession(email, password);
         const sessionUser = await account.get();
         const avatarUrl = avatars.getInitials(sessionUser.name).toString();
@@ -99,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             emailVerified: sessionUser.emailVerification,
             createdAt: new Date(sessionUser.$createdAt),
             lastActive: new Date(sessionUser.$updatedAt),
+            prefs: sessionUser.prefs || {},
             settings: {
                 defaultMaxTokens: 150,
                 defaultTemperature: 0.7,
@@ -112,6 +115,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 totalReports: 0,
             },
         });
+
+        // Send login notification (fire and forget)
+        apiClient.sendLoginNotification({
+            userId: sessionUser.$id,
+            email: sessionUser.email,
+            name: sessionUser.name,
+            timestamp: new Date().toISOString()
+        }).catch(err => console.error("Notification Error:", err));
     };
 
     const signup = async (email: string, password: string, name: string) => {
@@ -129,10 +140,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const updatePreferences = async (newPrefs: Partial<User['prefs']>) => {
+        if (!user) return;
+        try {
+            const updatedPrefs = { ...user.prefs, ...newPrefs };
+            await account.updatePrefs(updatedPrefs);
+            setUser(prev => prev ? { ...prev, prefs: updatedPrefs } : null);
+        } catch (error) {
+            console.error('Failed to update preferences', error);
+            throw error;
+        }
+    };
+
     const isAdmin = user?.role === 'admin';
 
     return (
-        <AuthContext.Provider value={{ user, loading, isAdmin, login, signup, logout }}>
+        <AuthContext.Provider value={{ user, loading, isAdmin, login, signup, logout, updatePreferences }}>
             {children}
         </AuthContext.Provider>
     );

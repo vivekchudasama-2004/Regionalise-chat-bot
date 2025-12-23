@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from services.rag_service import get_retriever
 from services.data_service import list_csvs, get_csv_path
 from langchain.chains import RetrievalQA
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from langchain_experimental.agents import create_pandas_dataframe_agent
 import pandas as pd
 import json
@@ -22,7 +22,13 @@ class ChatResponse(BaseModel):
     chart_data: dict = None
 
 # Initialize LLM
-llm = ChatGoogleGenerativeAI(model="gemini-flash-latest", temperature=0, convert_system_message_to_human=True)
+# Initialize LLM
+llm = ChatOpenAI(
+    openai_api_base="https://lightning.ai/api/v1",
+    api_key=os.getenv("LIGHTNING_API_KEY"),
+    model_name="lightning-ai/llama-3.3-70b",
+    temperature=0
+)
 
 # Global Cache for DataFrames
 DF_CACHE = {}
@@ -178,8 +184,27 @@ async def chat_endpoint(request: ChatRequest):
                 print(f"Fast Path failed: {e}. Falling back to Agent.")
 
         # System Prompt
-        prefix = """
-        You are a data analysis agent. 
+        # System Prompt
+        # Use single f-string for clarity and proper escaping
+        # We use triple curly braces {{{ or }}}} where we want LITERAL { or } in the final prompt (which LangChain will parse)
+        # LangChain needs { to be escaped as {{ in its template.
+        # So we need output string to have {{ param }}.
+        # In f-string: {{ -> {. So {{{{ -> {{.
+        # Thus: {{{{ "key": "value" }}}} -> {{ "key": "value" }} (Python string) -> { "key": "value" } (LangChain template)
+        
+        # System Prompt
+        # SPLIT PROMPT to avoid f-string escaping hell.
+        # Part 1: Static instructions (Standard Python String)
+        # We need to escape { as {{ for LangChain.
+        
+        static_prefix = """
+        You are a data analysis agent specialized in HEALTH and MEDICAL data. 
+        
+        RESTRICT YOUR DOMAIN:
+        1. You are a **Regional Health Assistant**.
+        2. You SHOULD answer questions related to health, diseases, medical data, hospital locations, and outbreaks.
+        3. If the answer is in the provided dataset, use it. If not, use your general medical knowledge.
+        4. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding", "movies"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries." and STOP.
         
         IMPORTANT:
         1. ALWAYS import pandas as pd and numpy as np at the beginning of your python code blocks. The environment does not have them pre-loaded.
@@ -193,9 +218,9 @@ async def chat_endpoint(request: ChatRequest):
         6. Format the output cleanly as a Markdown table.
         7. If the user asks for a chart, graph, or plot, you MUST return a JSON object in the following format:
         {{
-            "message": "Here is the chart...",
+            "text_response": "Here is the chart...",
             "chart_data": {{
-                "type": "bar", # or line, pie, etc.
+                "type": "bar", 
                 "labels": ["Label1", "Label2"],
                 "datasets": [
                     {{
@@ -208,12 +233,22 @@ async def chat_endpoint(request: ChatRequest):
         Do not wrap the JSON in markdown code blocks. Just return the raw JSON string.
         If the user just asks a question about the data without a chart, just answer normally.
         """
+
+        # Part 2: Dynamic instructions (F-String)
+        # We need {{ for LangChain, which means {{{{ in f-string.
         
-        prefix += f"""
-        CRITICAL: 
-        - Respond in the following language code: {request.language}. Translate your entire response to this language.
-        - ALWAYS output "Final Answer:" when you have the result.
+        dynamic_prefix = f"""
+        CRITICAL INSTRUCTIONS:
+        1. **Language:** Respond in {request.language}. Translate the Final Answer.
+        2. **Final Answer:** ALWAYS output "Final Answer:" when you have the result.
+        3. **Stop:** Once you output "Final Answer:", STOP generating text.
+        4. **Charts:** If generating a chart JSON:
+            - Calculate the data first.
+            - **IMPORTANT:** Print the JSON object as a **SINGLE LINE** string to avoid Python syntax errors in the tool.
+            - Example: `print({{{{"text_response": "...", "chart_data": ...}}}})`
         """
+        
+        prefix = static_prefix + dynamic_prefix
         
         agent = create_pandas_dataframe_agent(
             llm, 
@@ -222,8 +257,8 @@ async def chat_endpoint(request: ChatRequest):
             prefix=prefix,
             agent_type="zero-shot-react-description",
             allow_dangerous_code=True,
-            handle_parsing_errors=True,
-            max_iterations=3, # Limit iterations for speed
+            handle_parsing_errors=True, 
+            max_iterations=5,
             early_stopping_method="generate"
         )
         
@@ -243,11 +278,12 @@ async def chat_endpoint(request: ChatRequest):
             
             try:
                 cleaned_response = response_text.replace("```json", "").replace("```", "").strip()
+                # Try to parse as JSON
                 response_json = json.loads(cleaned_response)
                 
                 if "chart_data" in response_json:
                     return ChatResponse(
-                        message=response_json.get("message", "Here is the chart."),
+                        message=response_json.get("text_response") or response_json.get("message") or "Here is the chart.",
                         chart_data=response_json["chart_data"]
                     )
             except json.JSONDecodeError:
@@ -271,6 +307,12 @@ async def chat_endpoint(request: ChatRequest):
             custom_template = """
             You are a helpful medical AI assistant. Use the following pieces of context to answer the user's question.
             
+            RESTRICT YOUR DOMAIN:
+            1. You SHOULD answer questions related to health, diseases, medical conditions, outbreaks, and hospitals.
+            2. If the answer is in the context, use it.
+            3. If the answer is NOT in the context but the question is a valid MEDICAL question (e.g., "what is dengue", "symptoms of flu"), you **MUST** answer it using your general medical knowledge.
+            4. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
+            
             IMPORTANT: 
             - Provide DETAILED and COMPREHENSIVE answers.
             - **FORMATTING IS CRITICAL:**
@@ -279,7 +321,15 @@ async def chat_endpoint(request: ChatRequest):
                 - Use **Bullet points** for lists.
                 - Use **Bold** for key terms.
                 - Use **Emojis** to make it visually appealing (e.g., 🦟 for mosquito, 🤒 for fever).
-            
+                - **MANDATORY:** If the context mentions **dates, months, or weeks**, you **MUST** include them.
+                - **STRICT RULE:** If listing multiple outbreaks/events, you **MUST** use a **Markdown Table**.
+                - **PDF Parsing:** The context comes from a PDF. Text may be split across lines (e.g., "16-10-\n2025"). **Join lines** to make sense of them.
+                - **Data Inference:** Numbers after the disease name (e.g., "Fever 10 0") usually mean **Cases** and **Deaths**. Use the first number as "Cases".
+                - **Table Formatting:** 
+                    - Use **Short Headers**: `| ID | Disease | Loc | Cases | Date |`
+                    - **Compact Dates:** Use `dd/mm` format (e.g., "28/09"). Omit the year if current year.
+                    - **No Text Wrapping:** Keep cell content concise.
+
             Structure your answer like this:
             ## 🏥 [Disease Name/Topic]
             
@@ -308,11 +358,22 @@ async def chat_endpoint(request: ChatRequest):
              custom_template = """
             You are a helpful medical AI assistant. Use the following pieces of context to answer the user's question.
             
+            RESTRICT YOUR DOMAIN:
+            1. You SHOULD answer questions related to health, diseases, medical conditions, outbreaks, and hospitals.
+            2. If the answer is NOT in the context but it is a valid MEDICAL question, answer it.
+            3. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
+
             IMPORTANT:
             - Keep your answer **CONCISE and TO THE POINT**.
             - Do not use excessive headers or emojis unless necessary.
             - Provide a direct summary of the information.
-            - If the user asks for a list, use bullet points.
+            - **MANDATORY:** If the context mentions **dates, months, or weeks**, you **MUST** include them.
+            - **PDF Parsing:** Text may be split across lines. Join them. "Fever 10 0" -> 10 Cases.
+            - **Table Formatting:** 
+                - Use **Short Headers**: `| ID | Disease | Loc | Cases | Date |`
+                - **Compact Dates:** Use `dd/mm` format (e.g., "28/09").
+                - **Concise:** Keep descriptions short to fit in the table.
+            - Do NOT use plain lists for data.
             
             Context: {context}
             
@@ -403,4 +464,4 @@ def find_nearby_hospitals(df, location_query, distance_km):
     # Filter columns that actually exist
     cols_to_show = [c for c in cols_to_show if c in nearby_df.columns]
     
-    return nearby_df[cols_to_show].head(10) # Limit to top 10 for cleaner output
+    return nearby_df[cols_to_show].head(50) # Limit to top 50 for cleaner output

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
     LayoutDashboard, Users, BarChart3, Settings, LogOut,
     Activity, Shield, Search, Bell, Menu, X, CheckCircle, AlertTriangle, FileText,
@@ -12,33 +13,55 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
     PieChart, Pie, Cell, LineChart, Line, AreaChart, Area
 } from 'recharts';
-import {
-    generateMockUsers, mockUserGrowth, AdminStats, ActivityLog
-} from '@/lib/admin-data';
 import { AnalyticsService } from '@/lib/analytics';
-import { User } from '@/types';
+import UserTable from '@/components/admin/UserTable';
+
+interface DashboardStats {
+    totalUsers: number;
+    activeUsers: number;
+    totalChats: number;
+    totalReports: number;
+    systemHealth: string;
+}
+
+interface ActivityItem {
+    id: string;
+    type: string;
+    action: string;
+    user: string;
+    timestamp: string;
+    details: string;
+}
 
 export default function AdminDashboard() {
     const { user, loading, logout, isAdmin } = useAuth();
+    const { t } = useLanguage();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'analytics' | 'documents'>('overview');
-    const [users, setUsers] = useState<User[]>([]);
-    const [logs, setLogs] = useState<ActivityLog[]>([]);
-    const [stats, setStats] = useState<AdminStats>({
+
+    // Real Data States
+    const [stats, setStats] = useState<DashboardStats>({
         totalUsers: 0,
         activeUsers: 0,
         totalChats: 0,
-        systemHealth: 'healthy'
+        totalReports: 0,
+        systemHealth: 'Unknown'
     });
+    const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
+    const [userGrowth, setUserGrowth] = useState<any[]>([]);
+    const [dashboardLoading, setDashboardLoading] = useState(true);
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
+
+    // Documents State
     const [uploading, setUploading] = useState(false);
     const [uploadStatus, setUploadStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null);
     const [documents, setDocuments] = useState<{ name: string, size: number, type: string }[]>([]);
 
     const fetchDocuments = async () => {
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/ingest/files');
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+            const response = await fetch(`${apiUrl}/ingest/files`);
             if (response.ok) {
                 const data = await response.json();
                 setDocuments(data);
@@ -48,27 +71,43 @@ export default function AdminDashboard() {
         }
     };
 
-    useEffect(() => {
-        if (activeTab === 'documents') {
-            fetchDocuments();
+    const fetchDashboardData = async () => {
+        setDashboardLoading(true);
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+        try {
+            const [statsRes, activityRes, growthRes] = await Promise.all([
+                fetch(`${apiUrl}/admin/stats`),
+                fetch(`${apiUrl}/admin/activity`),
+                fetch(`${apiUrl}/admin/users/growth`)
+            ]);
+
+            if (statsRes.ok) setStats(await statsRes.json());
+            if (activityRes.ok) setActivityLog(await activityRes.json());
+            if (growthRes.ok) setUserGrowth(await growthRes.json());
+
+        } catch (error) {
+            console.error("Dashboard Load Error", error);
+        } finally {
+            setDashboardLoading(false);
         }
-    }, [activeTab]);
+    };
 
     useEffect(() => {
         if (!loading) {
             if (!user || !isAdmin) {
                 router.push('/dashboard');
             } else {
-                // Load real data from AnalyticsService
-                const mockUsers = generateMockUsers(50); // Keep mock users for now as we don't have a real DB
-                setUsers(mockUsers);
-
-                // Get real logs and stats
-                setLogs(AnalyticsService.getLogs());
-                setStats(AnalyticsService.getStats());
+                fetchDashboardData();
             }
         }
     }, [user, loading, isAdmin, router]);
+
+    useEffect(() => {
+        if (activeTab === 'documents') {
+            fetchDocuments();
+        }
+    }, [activeTab]);
+
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
@@ -76,53 +115,41 @@ export default function AdminDashboard() {
 
         setUploading(true);
         setUploadStatus(null);
-
         const formData = new FormData();
-        // Append all files with the same key 'files' which FastAPI will interpret as a list
         Array.from(files).forEach(file => {
             formData.append('files', file);
         });
 
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/ingest/upload', {
+            const response = await fetch(`${apiUrl}/ingest/upload`, {
                 method: 'POST',
                 body: formData,
             });
 
             const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.detail || 'Upload failed');
-            }
-
+            if (!response.ok) throw new Error(data.detail || 'Upload failed');
             setUploadStatus({ type: 'success', message: data.message });
             fetchDocuments();
         } catch (error: any) {
             setUploadStatus({ type: 'error', message: error.message });
         } finally {
             setUploading(false);
-            // Reset input
             if (e.target) e.target.value = '';
         }
     };
 
     const handleDelete = async (filename: string) => {
         if (!confirm(`Are you sure you want to delete ${filename}?`)) return;
-
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/ingest/files/${filename}`, {
+            const response = await fetch(`${apiUrl}/ingest/files/${filename}`, {
                 method: 'DELETE',
             });
-
-            if (response.ok) {
-                fetchDocuments();
-            } else {
-                const data = await response.json();
-                alert(data.detail || 'Failed to delete file');
-            }
+            if (response.ok) fetchDocuments();
+            else alert('Failed to delete file');
         } catch (error) {
             console.error('Error deleting file:', error);
-            alert('Error deleting file');
         }
     };
 
@@ -130,47 +157,42 @@ export default function AdminDashboard() {
 
     const COLORS = ['#818cf8', '#34d399', '#f472b6', '#fbbf24', '#a78bfa'];
 
-    const filteredUsers = users.filter(u =>
-        u.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (u.email || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
     return (
-        <div className="min-h-screen bg-black font-sans text-white flex selection:bg-indigo-500/30">
+        <div className="min-h-screen bg-[#0f172a] font-sans text-white flex selection:bg-teal-500/30">
             {/* Sidebar */}
             <aside className={`
-                fixed inset-y-0 left-0 z-50 w-72 bg-black border-r border-white/5 text-white transform transition-transform duration-300 ease-in-out
+                fixed inset-y-0 left-0 z-50 w-72 bg-[#0f172a] border-r border-white/5 text-white transform transition-transform duration-300 ease-in-out
                 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0
             `}>
                 <div className="h-full flex flex-col">
                     <div className="p-6 flex items-center gap-3 border-b border-white/5">
-                        <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.3)]">
-                            <Shield className="w-6 h-6 text-indigo-400" />
+                        <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
+                            <Shield className="w-6 h-6" />
                         </div>
                         <div>
-                            <h1 className="text-lg font-bold tracking-tight">Admin Console</h1>
-                            <p className="text-[10px] text-neutral-500 uppercase tracking-widest">Health Assistant AI</p>
+                            <h1 className="text-lg font-bold tracking-tight">{t('admin.title')}</h1>
+                            <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{t('admin.subtitle')}</p>
                         </div>
                     </div>
 
                     <nav className="flex-1 p-4 space-y-1">
                         {[
-                            { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
-                            { id: 'users', icon: Users, label: 'User Management' },
-                            { id: 'analytics', icon: BarChart3, label: 'Analytics' },
-                            { id: 'documents', icon: FileText, label: 'Documents' },
+                            { id: 'overview', icon: LayoutDashboard, label: t('admin.sidebar.overview') },
+                            { id: 'users', icon: Users, label: t('admin.sidebar.users') },
+                            { id: 'analytics', icon: BarChart3, label: t('admin.sidebar.analytics') },
+                            { id: 'documents', icon: FileText, label: t('admin.sidebar.documents') },
                         ].map((item) => (
                             <button
                                 key={item.id}
                                 onClick={() => setActiveTab(item.id as any)}
                                 className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-all duration-200 ${activeTab === item.id
-                                    ? 'bg-white/10 text-white shadow-lg shadow-white/5 border border-white/5'
-                                    : 'text-neutral-400 hover:bg-white/5 hover:text-white'
+                                    ? 'bg-gradient-to-r from-teal-500/20 to-blue-500/10 text-white shadow-lg shadow-teal-500/10 border border-teal-500/20'
+                                    : 'text-secondary-dark hover:bg-white/5 hover:text-white'
                                     }`}
                             >
-                                <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-white' : 'text-neutral-500'}`} />
+                                <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-teal-400' : 'text-secondary-dark'}`} />
                                 {item.label}
-                                {activeTab === item.id && <ChevronRight className="w-4 h-4 ml-auto opacity-50" />}
+                                {activeTab === item.id && <ChevronRight className="w-4 h-4 ml-auto text-teal-400" />}
                             </button>
                         ))}
                     </nav>
@@ -181,18 +203,18 @@ export default function AdminDashboard() {
                             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
                         >
                             <LogOut className="w-5 h-5" />
-                            Sign Out
+                            {t('admin.sidebar.signout')}
                         </button>
                     </div>
                 </div>
             </aside>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-black relative">
-                <div className="absolute inset-0 bg-grid-white/[0.02] -z-10" />
+            <div className="flex-1 flex flex-col overflow-hidden bg-[#0f172a] relative">
+                <div className="absolute inset-0 bg-grid-pattern -z-10" />
 
                 {/* Header */}
-                <header className="bg-black/40 backdrop-blur-xl border-b border-white/5 h-20 flex items-center justify-between px-8 z-10 sticky top-0">
+                <header className="bg-[#0f172a]/80 backdrop-blur-xl border-b border-white/5 h-20 flex items-center justify-between px-8 z-10 sticky top-0">
                     <div className="flex items-center gap-4">
                         <button
                             className="md:hidden p-2 text-neutral-400 hover:bg-white/5 rounded-lg transition-colors"
@@ -207,15 +229,15 @@ export default function AdminDashboard() {
                     <div className="flex items-center gap-6">
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-medium border border-emerald-500/20">
                             <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-                            System Operational
+                            {t('admin.header.system_operational')}
                         </div>
                         <div className="h-8 w-px bg-white/10"></div>
                         <div className="flex items-center gap-3">
                             <div className="text-right hidden sm:block">
-                                <p className="text-sm font-semibold text-white">Admin User</p>
-                                <p className="text-xs text-neutral-500">Super Admin</p>
+                                <p className="text-sm font-semibold text-white">{t('admin.header.admin_user')}</p>
+                                <p className="text-xs text-neutral-500">{t('admin.header.super_admin')}</p>
                             </div>
-                            <div className="w-10 h-10 bg-indigo-500/20 rounded-full flex items-center justify-center text-indigo-400 font-bold border border-white/10 shadow-inner">
+                            <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-teal-500/20">
                                 A
                             </div>
                         </div>
@@ -229,47 +251,89 @@ export default function AdminDashboard() {
                             {/* Stats Grid */}
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                 {[
-                                    { label: 'Total Users', value: stats.totalUsers, icon: Users, color: 'blue', change: '+12%' },
-                                    { label: 'Active Users', value: stats.activeUsers, icon: Activity, color: 'emerald', change: '+5%' },
-                                    { label: 'Total Chats', value: stats.totalChats, icon: BarChart3, color: 'violet', change: '+24%' },
-                                    { label: 'System Uptime', value: '99.9%', icon: Shield, color: 'amber', change: 'Stable' },
+                                    { label: t('admin.overview.stats.total_users'), value: stats.totalUsers, icon: Users, color: 'blue', change: 'Total' },
+                                    { label: 'Active Sessions', value: stats.activeUsers, icon: Activity, color: 'emerald', change: 'Now' },
+                                    { label: t('admin.overview.stats.total_chats'), value: stats.totalChats, icon: BarChart3, color: 'violet', change: 'All time' },
+                                    { label: 'Total Reports', value: stats.totalReports, icon: FileText, color: 'amber', change: 'Analyzed' },
                                 ].map((stat, i) => (
-                                    <div key={i} className="glass-card-dark p-6 rounded-2xl hover:bg-white/5 transition-colors group border border-white/5">
+                                    <div key={i} className="glow-card p-6 hover:bg-white/[0.03] transition-all duration-300 cursor-default">
                                         <div className="flex items-center justify-between mb-4">
-                                            <div className={`p-3 rounded-xl bg-${stat.color}-500/10 text-${stat.color}-400 group-hover:scale-110 transition-transform`}>
+                                            <div className={`p-3 rounded-xl bg-gradient-to-br from-teal-500/20 to-blue-500/10 text-teal-400 group-hover:scale-110 transition-transform`}>
                                                 <stat.icon className="w-6 h-6" />
                                             </div>
-                                            <span className={`text-xs font-semibold px-2 py-1 rounded-full bg-${stat.color}-500/10 text-${stat.color}-400 border border-${stat.color}-500/10`}>
+                                            <span className={`text-xs font-semibold px-2 py-1 rounded-full bg-white/5 text-neutral-400 border border-white/5`}>
                                                 {stat.change}
                                             </span>
                                         </div>
-                                        <h3 className="text-3xl font-bold text-white mb-1">{stat.value.toLocaleString()}</h3>
+                                        <h3 className="text-3xl font-bold text-white mb-1">
+                                            {dashboardLoading ? '...' : stat.value.toLocaleString()}
+                                        </h3>
                                         <p className="text-neutral-500 text-sm font-medium">{stat.label}</p>
                                     </div>
                                 ))}
                             </div>
 
-                            {/* Recent Activity Log */}
-                            <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
-                                <div className="p-6 border-b border-white/5 flex items-center justify-between">
-                                    <h3 className="text-lg font-bold text-white">Recent System Activity</h3>
-                                    <button className="text-sm text-indigo-400 font-medium hover:text-indigo-300">View All</button>
-                                </div>
-                                <div className="divide-y divide-white/5">
-                                    {logs.map((log) => (
-                                        <div key={log.id} className="p-5 flex items-center justify-between hover:bg-white/5 transition-colors group">
-                                            <div className="flex items-center gap-4">
-                                                <div className={`w-2 rounded-full h-2 ${log.type === 'success' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' :
-                                                    log.type === 'warning' ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]' : 'bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]'
-                                                    }`}></div>
-                                                <div>
-                                                    <p className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">{log.action}</p>
-                                                    <p className="text-xs text-neutral-500">by {log.user}</p>
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                {/* Recent Activity Log */}
+                                <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden lg:col-span-2">
+                                    <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                                        <h3 className="text-lg font-bold text-white">{t('admin.overview.activity.title')}</h3>
+                                        <button className="text-sm text-indigo-400 font-medium hover:text-indigo-300">{t('admin.overview.activity.view_all')}</button>
+                                    </div>
+                                    <div className="divide-y divide-white/5">
+                                        {dashboardLoading ? (
+                                            <div className="p-8 text-center text-neutral-500">Loading activity...</div>
+                                        ) : activityLog.length === 0 ? (
+                                            <div className="p-8 text-center text-neutral-500">No recent activity</div>
+                                        ) : (
+                                            activityLog.map((log) => (
+                                                <div key={log.id} className="p-5 flex items-center justify-between hover:bg-white/5 transition-colors group">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`w-2 rounded-full h-2 ${log.type === 'chat' ? 'bg-blue-500 shadow-blue-500/50' :
+                                                                'bg-purple-500 shadow-purple-500/50'
+                                                            }`}></div>
+                                                        <div>
+                                                            <p className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">{log.action}</p>
+                                                            <p className="text-xs text-neutral-500">{log.details}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <span className="text-xs font-medium text-neutral-500 font-mono block">
+                                                            {new Date(log.timestamp).toLocaleTimeString()}
+                                                        </span>
+                                                        <span className="text-[10px] text-neutral-600 font-mono block">
+                                                            {new Date(log.timestamp).toLocaleDateString()}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <span className="text-xs font-medium text-neutral-500 font-mono">{log.timestamp.toLocaleTimeString()}</span>
-                                        </div>
-                                    ))}
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* User Growth Small Chart */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                                    <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                                        <Activity className="w-5 h-5 text-emerald-400" />
+                                        User Trends (7d)
+                                    </h3>
+                                    <div className="h-64">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <AreaChart data={userGrowth}>
+                                                <defs>
+                                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3} />
+                                                        <stop offset="95%" stopColor="#818cf8" stopOpacity={0} />
+                                                    </linearGradient>
+                                                </defs>
+                                                <Tooltip
+                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
+                                                    itemStyle={{ color: '#e5e5e5' }}
+                                                />
+                                                <Area type="monotone" dataKey="value" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -277,82 +341,7 @@ export default function AdminDashboard() {
 
                     {activeTab === 'users' && (
                         <div className="space-y-6 animate-fade-in-up">
-                            <div className="flex flex-col sm:flex-row justify-between gap-4 glass-card-dark p-4 rounded-2xl border border-white/5">
-                                <div className="relative flex-1 max-w-md">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-500" />
-                                    <input
-                                        type="text"
-                                        placeholder="Search users by name or email..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-black/40 text-white placeholder-neutral-600 focus:ring-1 focus:ring-indigo-500/50 focus:border-indigo-500/50 outline-none transition-all"
-                                    />
-                                </div>
-                                <div className="flex gap-2">
-                                    <button className="px-4 py-2.5 bg-white text-black rounded-xl font-medium hover:bg-neutral-200 transition-colors shadow-lg shadow-white/5">
-                                        Add User
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left">
-                                        <thead className="bg-white/5 border-b border-white/5">
-                                            <tr>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">User Profile</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Role</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Status</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Joined Date</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Last Active</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider text-right">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-white/5">
-                                            {filteredUsers.map((u) => (
-                                                <tr key={u.uid} className="hover:bg-white/5 transition-colors group">
-                                                    <td className="px-6 py-4">
-                                                        <div className="flex items-center gap-4">
-                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm shadow-md border border-white/10">
-                                                                {u.displayName?.[0] || 'U'}
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-semibold text-white">{u.displayName}</p>
-                                                                <p className="text-xs text-neutral-500">{u.email}</p>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-6 py-4">
-                                                        <span className={`px-3 py-1 rounded-full text-xs font-bold border capitalize ${u.role === 'admin'
-                                                            ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                                                            : 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20'
-                                                            }`}>
-                                                            {u.role}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-6 py-4">
-                                                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex w-fit items-center gap-1.5">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                            Active
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-6 py-4 text-sm text-neutral-400 font-medium font-mono">
-                                                        {new Date(u.createdAt).toLocaleDateString()}
-                                                    </td>
-                                                    <td className="px-6 py-4 text-sm text-neutral-400 font-medium font-mono">
-                                                        {new Date(u.lastActive).toLocaleDateString()}
-                                                    </td>
-                                                    <td className="px-6 py-4 text-right">
-                                                        <button className="p-2 text-neutral-500 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
-                                                            <MoreVertical className="w-4 h-4" />
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                            <UserTable />
                         </div>
                     )}
 
@@ -363,7 +352,7 @@ export default function AdminDashboard() {
                                 <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
                                     <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                         <PieChart className="w-5 h-5 text-indigo-400" />
-                                        Feature Usage
+                                        {t('admin.analytics.feature_usage')}
                                     </h3>
                                     <div className="h-80">
                                         <ResponsiveContainer width="100%" height="100%">
@@ -392,37 +381,9 @@ export default function AdminDashboard() {
                                     </div>
                                 </div>
 
-                                {/* User Growth Chart */}
-                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
-                                    <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                                        <Activity className="w-5 h-5 text-emerald-400" />
-                                        User Growth
-                                    </h3>
-                                    <div className="h-80">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={mockUserGrowth}>
-                                                <defs>
-                                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3} />
-                                                        <stop offset="95%" stopColor="#818cf8" stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
-                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <Tooltip
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                    itemStyle={{ color: '#e5e5e5' }}
-                                                />
-                                                <Area type="monotone" dataKey="value" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
-                                            </AreaChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                </div>
-
                                 {/* Top Keywords Chart */}
-                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 lg:col-span-2">
-                                    <h3 className="text-lg font-bold text-white mb-6">Top Chat Keywords</h3>
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                                    <h3 className="text-lg font-bold text-white mb-6">{t('admin.analytics.top_keywords')}</h3>
                                     <div className="h-80">
                                         <ResponsiveContainer width="100%" height="100%">
                                             <BarChart data={AnalyticsService.getKeywordStats() as any} barSize={40}>
@@ -449,9 +410,9 @@ export default function AdminDashboard() {
                             <div className="glass-card-dark p-8 rounded-2xl border border-white/5">
                                 <div className="flex items-start justify-between mb-6">
                                     <div>
-                                        <h3 className="text-lg font-bold text-white">Upload Knowledge Base</h3>
+                                        <h3 className="text-lg font-bold text-white">{t('admin.documents.upload.title')}</h3>
                                         <p className="text-neutral-400 mt-1">
-                                            Upload PDF, TXT, or CSV files to be ingested into the RAG system.
+                                            {t('admin.documents.upload.subtitle')}
                                         </p>
                                     </div>
                                     <div className="p-3 bg-indigo-500/10 rounded-xl text-indigo-400 border border-indigo-500/20">
@@ -473,8 +434,8 @@ export default function AdminDashboard() {
                                             <UploadCloud className="w-6 h-6" />
                                         </div>
                                         <div>
-                                            <p className="font-semibold text-white">Click to upload or drag and drop</p>
-                                            <p className="text-sm text-neutral-500 mt-1">PDF, TXT, or CSV (max 200MB)</p>
+                                            <p className="font-semibold text-white">{t('admin.documents.upload.dropzone.main')}</p>
+                                            <p className="text-sm text-neutral-500 mt-1">{t('admin.documents.upload.dropzone.sub')}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -482,7 +443,7 @@ export default function AdminDashboard() {
                                 {uploading && (
                                     <div className="mt-4 flex items-center gap-3 text-indigo-300 bg-indigo-500/10 px-4 py-3 rounded-xl animate-pulse border border-indigo-500/20">
                                         <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-                                        <span className="font-medium">Uploading and processing document...</span>
+                                        <span className="font-medium">{t('admin.documents.upload.processing')}</span>
                                     </div>
                                 )}
 
@@ -497,16 +458,16 @@ export default function AdminDashboard() {
                             {/* File List Section */}
                             <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
                                 <div className="p-6 border-b border-white/5">
-                                    <h3 className="text-lg font-bold text-white">Uploaded Documents</h3>
+                                    <h3 className="text-lg font-bold text-white">{t('admin.documents.list.title')}</h3>
                                 </div>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left">
                                         <thead className="bg-white/5 border-b border-white/5">
                                             <tr>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">File Name</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Type</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Size</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider text-right">Actions</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">{t('admin.documents.list.table.name')}</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">{t('admin.documents.list.table.type')}</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">{t('admin.documents.list.table.size')}</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider text-right">{t('admin.documents.list.table.actions')}</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-white/5">
@@ -517,7 +478,7 @@ export default function AdminDashboard() {
                                                             <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-neutral-700">
                                                                 <File className="w-6 h-6" />
                                                             </div>
-                                                            <p>No documents uploaded yet.</p>
+                                                            <p>{t('admin.documents.list.empty')}</p>
                                                         </div>
                                                     </td>
                                                 </tr>

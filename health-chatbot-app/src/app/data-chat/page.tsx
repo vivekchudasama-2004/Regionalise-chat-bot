@@ -18,7 +18,7 @@ export default function DataChatPage() {
         setIsLoading(true);
 
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/chat/', {
+            const response = await fetch('http://127.0.0.1:8001/api/chat/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: input }),
@@ -49,7 +49,7 @@ export default function DataChatPage() {
 
     const fetchFiles = async () => {
         try {
-            const res = await fetch('http://127.0.0.1:8000/api/ingest/files');
+            const res = await fetch('http://127.0.0.1:8001/api/ingest/files');
             const data = await res.json();
             setFiles(data);
         } catch (error) {
@@ -58,16 +58,16 @@ export default function DataChatPage() {
     };
 
     return (
-        <div className="flex h-screen bg-gray-50">
+        <div className="flex h-screen bg-white dark:bg-black">
             {/* Sidebar for Files */}
-            <div className="w-64 bg-white border-r border-gray-200 p-4 hidden md:block overflow-y-auto">
-                <h2 className="text-lg font-semibold text-gray-700 mb-4">Documents</h2>
+            <div className="w-64 bg-neutral-50 dark:bg-neutral-900 border-r border-neutral-200 dark:border-white/10 p-4 hidden md:block overflow-y-auto">
+                <h2 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">Documents</h2>
                 {files.length === 0 ? (
-                    <p className="text-sm text-gray-500">No files uploaded.</p>
+                    <p className="text-sm text-neutral-500">No files uploaded.</p>
                 ) : (
                     <ul className="space-y-2">
                         {files.map((file, idx) => (
-                            <li key={idx} className="p-2 bg-gray-50 rounded text-sm text-gray-600 border border-gray-100 truncate" title={file.name}>
+                            <li key={idx} className="p-2 bg-white dark:bg-neutral-800 rounded text-sm text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-white/5 truncate" title={file.name}>
                                 📄 {file.name}
                             </li>
                         ))}
@@ -77,8 +77,8 @@ export default function DataChatPage() {
 
             <div className="flex-1 flex flex-col p-6">
                 <header className="mb-6">
-                    <h1 className="text-3xl font-bold text-gray-800">Data-Aware Chatbot</h1>
-                    <p className="text-gray-600">Ask questions about your documents or request charts from your data.</p>
+                    <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">Data-Aware Chatbot</h1>
+                    <p className="text-neutral-500 dark:text-neutral-400">Ask questions about your documents or request charts from your data.</p>
                 </header>
 
                 <div className="flex-1 overflow-y-auto mb-6 space-y-4 pr-4">
@@ -89,14 +89,14 @@ export default function DataChatPage() {
                         >
                             <div
                                 className={`max-w-2xl p-4 rounded-lg shadow-sm ${msg.role === 'user'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-white text-gray-800 border border-gray-200'
+                                    ? 'bg-neutral-900 dark:bg-white text-white dark:text-black'
+                                    : 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 border border-neutral-200 dark:border-white/10'
                                     }`}
                             >
                                 <p className="whitespace-pre-wrap">{msg.content}</p>
 
                                 {msg.chartData && (
-                                    <div className="mt-4 w-full h-64 bg-gray-50 rounded p-2">
+                                    <div className="mt-4 w-full h-64 bg-neutral-50 dark:bg-neutral-900 rounded p-2">
                                         <ChartRenderer data={msg.chartData} />
                                     </div>
                                 )}
@@ -105,7 +105,7 @@ export default function DataChatPage() {
                     ))}
                     {isLoading && (
                         <div className="flex justify-start">
-                            <div className="bg-gray-200 text-gray-600 p-4 rounded-lg animate-pulse">
+                            <div className="bg-neutral-200 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 p-4 rounded-lg animate-pulse">
                                 Thinking...
                             </div>
                         </div>
@@ -118,12 +118,12 @@ export default function DataChatPage() {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder="Ask a question or request a chart (e.g., 'Show sales trend')..."
-                        className="flex-1 p-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                        className="flex-1 p-4 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-300 dark:focus:ring-white/20 shadow-sm"
                     />
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="px-8 py-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-sm transition-colors"
+                        className="px-8 py-4 bg-neutral-900 dark:bg-white text-white dark:text-black font-semibold rounded-lg hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 shadow-sm transition-colors"
                     >
                         Send
                     </button>

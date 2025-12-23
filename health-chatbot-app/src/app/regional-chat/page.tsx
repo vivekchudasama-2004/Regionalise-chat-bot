@@ -3,17 +3,23 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import Sidebar from '@/components/Sidebar';
 import {
     MessageSquare, Send, Plus, MoreVertical, Search,
-    Mic, Bot, User as UserIcon, Trash2, Sparkles, Square, Volume2, AlertCircle, Loader2
+    Mic, Bot, User as UserIcon, Trash2, Sparkles, Square, Volume2, AlertCircle, Loader2, Check, ChevronDown
 } from 'lucide-react';
 import { AnalyticsService } from '@/lib/analytics';
+import MessageRenderer from '@/components/MessageRenderer';
 import { databases } from '@/lib/appwrite';
 import { ID, Query } from 'appwrite';
 
 const REGIONAL_DB_ID = '693718fa0035792b67ac';
-const REGIONAL_COLLECTION_ID = 'regional_chats'; // We need to ensure this exists
+const REGIONAL_COLLECTION_ID = 'regional_chats_'; // Updated based on user input
+
+// ... (skipping unchanged lines)
+
+
 
 interface Message {
     role: 'user' | 'assistant';
@@ -33,6 +39,7 @@ interface ChatSession {
 
 export default function RegionalChatPage() {
     const { user, loading: authLoading } = useAuth();
+    const { t } = useLanguage();
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
     const [input, setInput] = useState('');
@@ -76,9 +83,15 @@ export default function RegionalChatPage() {
                     createNewSession();
                 }
 
-            } catch (err) {
-                console.error("Failed to load sessions from DB, using fallback", err);
-                // Mock session if DB fails (e.g. not set up)
+            } catch (err: any) {
+                console.error("Failed to load sessions from DB", err);
+                if (err.code === 400 && err.message?.includes('Index not found')) {
+                    setError("Database Error: Missing Index. Please create indexes for 'userId' and 'createdAt' in Appwrite Console.");
+                } else {
+                    // Mock session if DB fails (e.g. not set up)
+                    // Don't overwrite error if it's a specific DB issue we want to show
+                }
+
                 if (sessions.length === 0) createNewSession();
             }
         };
@@ -105,9 +118,10 @@ export default function RegionalChatPage() {
         }
 
         const messagesToTranslate = session.messages.map(msg => msg.originalContent || msg.content);
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
 
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/translate', {
+            const response = await fetch(`${apiUrl}/translate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ texts: messagesToTranslate, target_lang: targetLang.split('-')[0] })
@@ -144,14 +158,28 @@ export default function RegionalChatPage() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [sessions, currentSessionId]);
 
+    const getAppwriteLanguage = (code: string) => {
+        // Appwrite Enum only supports specific values. Map our codes to them.
+        // Current allowed: (English, Spanish, French, German, Chinese)
+        const map: Record<string, string> = {
+            'en': 'English',
+            'es': 'Spanish',
+            'fr': 'French',
+            'de': 'German',
+            'zh': 'Chinese'
+        };
+        const mainCode = code.split('-')[0];
+        return map[mainCode] || 'English'; // Fallback to English to prevent crash
+    };
+
     const createNewSession = async () => {
         const sessionId = ID.unique();
         const newSession: ChatSession = {
             $id: sessionId,
-            title: 'New Regional Chat',
+            title: t('regional.new_chat'),
             messages: [{
                 role: 'assistant',
-                content: 'Hello! I am your Regional Health Assistant. I can answer questions based on the documents you have uploaded. How can I help you today?',
+                content: t('regional.welcome.subtitle'), // Initial message content
                 timestamp: Date.now()
             }],
             userId: user?.uid || '',
@@ -171,11 +199,20 @@ export default function RegionalChatPage() {
                         title: newSession.title,
                         messages: JSON.stringify(newSession.messages),
                         userId: newSession.userId,
-                        createdAt: newSession.createdAt
+                        createdAt: newSession.createdAt,
+                        // Required fields for regional_chats collection
+                        regionId: 1, // Default region ID
+                        regionName: 'Default Region',
+                        language: getAppwriteLanguage(language || 'en-IN'),
+                        moderatorId: 0,
+                        chatType: 'private', // Allowed values: public, private
+                        activeUsersCount: 1
+
                     }
                 );
-            } catch (error) {
+            } catch (error: any) {
                 console.error("Failed to create session in DB", error);
+                setError(`Failed to create session in DB: ${error.message || 'Unknown error'}`);
             }
         }
     };
@@ -242,9 +279,10 @@ export default function RegionalChatPage() {
         const formData = new FormData();
         formData.append('file', audioBlob, 'recording.webm');
         formData.append('language', language);
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
 
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/speech/stt', {
+            const response = await fetch(`${apiUrl}/speech/stt`, {
                 method: 'POST',
                 body: formData,
             });
@@ -263,9 +301,10 @@ export default function RegionalChatPage() {
     };
 
     const playTextToSpeech = async (text: string, index: number) => {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
             setPlayingMessageIndex(index);
-            const response = await fetch('http://127.0.0.1:8000/api/speech/tts', {
+            const response = await fetch(`${apiUrl}/speech/tts`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text, language }),
@@ -295,42 +334,39 @@ export default function RegionalChatPage() {
         setSending(true);
         setError(null);
 
-        // Add user message immediately
+        // Track messages locally to ensure valid history for DB/AI
+        let sessionToUpdate = sessions.find(s => s.$id === currentSessionId);
+        if (!sessionToUpdate) return;
+
+        // 1. Add User Message Locally
         const userMessage: Message = { role: 'user', content: userMessageContent, timestamp: Date.now() };
+        let currentMessages = [...sessionToUpdate.messages, userMessage];
 
-        let updatedMessagesForDB: Message[] = [];
+        // Optimistically update UI
+        setSessions(prev => prev.map(s =>
+            s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
+        ));
 
-        // Update Local State for User Message
-        setSessions(prev => prev.map(session => {
-            if (session.$id === currentSessionId) {
-                updatedMessagesForDB = [...session.messages, userMessage];
-                const title = session.messages.length <= 1 ? userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '') : session.title;
-                return {
-                    ...session,
-                    title,
-                    messages: updatedMessagesForDB
-                };
-            }
-            return session;
-        }));
-
-        // Sync User Message to DB
+        // 2. Sync User Message to DB
         try {
             await databases.updateDocument(
                 REGIONAL_DB_ID,
                 REGIONAL_COLLECTION_ID,
                 currentSessionId,
                 {
-                    messages: JSON.stringify(updatedMessagesForDB),
-                    title: updatedMessagesForDB.length <= 2 ? userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '') : undefined
+                    messages: JSON.stringify(currentMessages),
+                    title: currentMessages.length <= 2 ? userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '') : undefined
                 }
             );
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to sync user message to DB", error);
+            // Continue anyway to get AI response
         }
 
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/chat/query', {
+            const response = await fetch(`${apiUrl}/chat/query`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -338,7 +374,7 @@ export default function RegionalChatPage() {
                 body: JSON.stringify({
                     text: userMessageContent,
                     mode: 'rag',
-                    history: sessions.find(s => s.$id === currentSessionId)?.messages.map(m => ({ role: m.role, content: m.content })) || []
+                    history: currentMessages.map(m => ({ role: m.role, content: m.content }))
                 }),
             });
 
@@ -348,51 +384,50 @@ export default function RegionalChatPage() {
             }
 
             const data = await response.json();
-            const aiMessage: Message = { role: 'assistant', content: data.message, timestamp: Date.now() };
 
-            // Update Local State for AI Message
-            let finalMessagesForDB: Message[] = [];
-            setSessions(prev => prev.map(session => {
-                if (session.$id === currentSessionId) {
-                    finalMessagesForDB = [...session.messages, aiMessage];
-                    return {
-                        ...session,
-                        messages: finalMessagesForDB
-                    };
-                }
-                return session;
-            }));
+            // 3. Prepare AI Message
+            let content = data.message;
+            if (data.chart_data) {
+                content += `\n\n\`\`\`json\n${JSON.stringify({ type: 'chart', data: data.chart_data }, null, 2)}\n\`\`\``;
+            }
 
-            // Sync AI Message to DB
+            const aiMessage: Message = { role: 'assistant', content: content, timestamp: Date.now() };
+
+            // 4. Update Local History with AI Message
+            currentMessages = [...currentMessages, aiMessage];
+
+            // Update UI
+            setSessions(prev => prev.map(s =>
+                s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
+            ));
+
+            // 5. Sync AI Message to DB
             try {
                 await databases.updateDocument(
                     REGIONAL_DB_ID,
                     REGIONAL_COLLECTION_ID,
                     currentSessionId,
                     {
-                        messages: JSON.stringify(finalMessagesForDB)
+                        messages: JSON.stringify(currentMessages)
                     }
                 );
-            } catch (error) {
+            } catch (error: any) {
                 console.error("Failed to sync AI message to DB", error);
+                setError(`Failed to save AI response: ${error.message || 'Unknown DB error'}`);
             }
 
         } catch (error: any) {
             console.error('Failed to send message:', error);
             const errorMessageContent = error.message === 'Failed to fetch'
-                ? 'Error: Could not connect to the backend server. Please ensure the backend is running on port 8000.'
+                ? `Error: Could not connect to the backend server at ${apiUrl}. Please ensure the backend is running.`
                 : 'Sorry, I encountered an error: ' + (error.message || 'Unknown error');
 
             const errorMessage: Message = { role: 'assistant', content: errorMessageContent, timestamp: Date.now() };
-            setSessions(prev => prev.map(session => {
-                if (session.$id === currentSessionId) {
-                    return {
-                        ...session,
-                        messages: [...session.messages, errorMessage]
-                    };
-                }
-                return session;
-            }));
+
+            // Show error in UI
+            setSessions(prev => prev.map(s =>
+                s.$id === currentSessionId ? { ...s, messages: [...s.messages, errorMessage] } : s
+            ));
         } finally {
             setSending(false);
         }
@@ -406,28 +441,40 @@ export default function RegionalChatPage() {
 
     const currentSession = sessions.find(s => s.$id === currentSessionId);
 
+    // Filter valid languages for dropdown
+    const languages = [
+        { code: 'en-IN', name: 'English', flag: '🇬🇧' },
+        { code: 'hi-IN', name: 'Hindi', flag: '🇮🇳' },
+        { code: 'ta-IN', name: 'Tamil', flag: '🇮🇳' },
+        { code: 'te-IN', name: 'Telugu', flag: '🇮🇳' },
+        { code: 'bn-IN', name: 'Bengali', flag: '🇮🇳' },
+        { code: 'kn-IN', name: 'Kannada', flag: '🇮🇳' },
+        { code: 'ml-IN', name: 'Malayalam', flag: '🇮🇳' },
+        { code: 'mr-IN', name: 'Marathi', flag: '🇮🇳' },
+        { code: 'gu-IN', name: 'Gujarati', flag: '🇮🇳' },
+    ];
+
     return (
-        <div className="flex h-screen bg-white dark:bg-black font-sans text-foreground selection:bg-indigo-500/30">
+        <div className="flex h-screen bg-slate-50 dark:bg-[#080c14] font-sans text-foreground selection:bg-teal-500/30 transition-colors duration-500">
             <Sidebar />
-            <main className="lg:pl-64 w-full flex h-full relative overflow-hidden">
-                <div className="absolute inset-0 bg-grid-black/[0.02] dark:bg-grid-white/[0.02] -z-10" />
-                <div className="absolute top-0 right-0 p-20 bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none" />
+            <main className="lg:pl-64 w-full flex h-full relative overflow-hidden bg-grid-pattern">
+                {/* Visual effect removed based on user feedback */}
 
                 {/* Left: Recent Chats List */}
-                <div className="w-80 border-r border-neutral-200 dark:border-white/5 bg-white/80 dark:bg-black/20 backdrop-blur-xl hidden xl:flex flex-col">
-                    <div className="p-4 border-b border-neutral-200 dark:border-white/5 flex items-center justify-between">
-                        <h2 className="font-bold text-neutral-900 dark:text-white tracking-tight">Regional Chats</h2>
-                        <button onClick={createNewSession} className="p-2 bg-neutral-100 dark:bg-white/5 text-neutral-900 dark:text-white rounded-lg hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors border border-neutral-200 dark:border-white/5">
+                <div className="w-80 border-r border-slate-200 dark:border-white/5 bg-slate-50/50 dark:bg-[#0f172a]/50 backdrop-blur-xl hidden xl:flex flex-col">
+                    <div className="p-4 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
+                        <h2 className="font-bold text-slate-800 dark:text-white tracking-tight">{t('regional.sidebar_title')}</h2>
+                        <button onClick={createNewSession} className="p-2 bg-gradient-to-r from-teal-500 to-electric-blue text-white rounded-lg hover:opacity-90 transition-colors shadow-lg shadow-teal-500/20">
                             <Plus className="w-4 h-4" />
                         </button>
                     </div>
                     <div className="p-3">
                         <div className="relative group">
-                            <Search className="absolute left-3 top-2.5 w-4 h-4 text-neutral-500 group-focus-within:text-white transition-colors" />
+                            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-slate-500 group-focus-within:text-teal-500 dark:group-focus-within:text-teal-400 transition-colors" />
                             <input
                                 type="text"
-                                placeholder="Search chats..."
-                                className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/5 rounded-xl text-sm text-neutral-900 dark:text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                                placeholder={t('regional.search_placeholder')}
+                                className="w-full pl-9 pr-4 py-2 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-teal-500/50 transition-all"
                             />
                         </div>
                     </div>
@@ -439,22 +486,22 @@ export default function RegionalChatPage() {
                                 className={`
                                     group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all border border-transparent
                                     ${currentSessionId === session.$id
-                                        ? 'bg-neutral-100 dark:bg-white/10 text-neutral-900 dark:text-white shadow-sm'
-                                        : 'hover:bg-neutral-50 dark:hover:bg-white/5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'}
+                                        ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm border-slate-200 dark:border-white/5'
+                                        : 'hover:bg-white/60 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}
                                 `}
                             >
                                 <div className="flex items-center gap-3 overflow-hidden">
-                                    <MessageSquare className={`w-4 h-4 flex-shrink-0 ${currentSessionId === session.$id ? 'text-indigo-400' : 'text-neutral-600'}`} />
+                                    <MessageSquare className={`w-4 h-4 flex-shrink-0 ${currentSessionId === session.$id ? 'text-teal-500 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500'}`} />
                                     <div className="flex flex-col min-w-0">
                                         <span className="truncate text-sm font-medium">{session.title}</span>
                                         <span className="text-[10px] opacity-60 truncate">
-                                            {session.messages.length > 0 ? session.messages[session.messages.length - 1].content : 'New Chat'}
+                                            {session.messages.length > 0 ? session.messages[session.messages.length - 1].content : t('regional.new_chat')}
                                         </span>
                                     </div>
                                 </div>
                                 <button
                                     onClick={(e) => deleteSession(e, session.$id)}
-                                    className="opacity-0 group-hover:opacity-100 p-1.5 text-neutral-500 hover:text-red-400 rounded-lg transition-all"
+                                    className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 rounded-lg transition-all"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -466,41 +513,37 @@ export default function RegionalChatPage() {
                 {/* Right: Active Chat */}
                 <div className="flex-1 flex flex-col bg-transparent relative">
                     {/* Chat Header */}
-                    <header className="border-b border-neutral-200 dark:border-white/5 bg-white/50 dark:bg-black/40 backdrop-blur-xl px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                    <header className="border-b border-slate-200 dark:border-white/5 bg-white/80 dark:bg-[#0f172a]/80 backdrop-blur-xl px-6 py-4 flex items-center justify-between sticky top-0 z-10">
                         <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 border border-white/10">
+                            <div className="w-10 h-10 bg-gradient-to-tr from-teal-500 to-electric-blue rounded-xl flex items-center justify-center text-white shadow-lg shadow-teal-500/20 border border-white/10">
                                 <Bot className="w-5 h-5" />
                             </div>
                             <div>
-                                <h1 className="font-bold text-neutral-900 dark:text-white tracking-tight">{currentSession?.title || 'New Regional Chat'}</h1>
+                                <h1 className="font-bold text-slate-900 dark:text-white tracking-tight">{currentSession?.title || t('regional.header.title')}</h1>
                                 <div className="flex items-center gap-2 mt-0.5">
                                     <span className="relative flex h-2 w-2">
                                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                     </span>
-                                    <p className="text-xs text-neutral-400">Regional Assistant • Online</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">{t('regional.header.subtitle')}</p>
                                 </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <div className="relative">
+                            <div className="relative group">
                                 <select
                                     value={language}
                                     onChange={(e) => setLanguage(e.target.value)}
-                                    className="appearance-none pl-4 pr-10 py-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-neutral-900 dark:text-white focus:ring-1 focus:ring-indigo-500/50 outline-none hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                    className="appearance-none pl-4 pr-10 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-sm text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-teal-500/50 outline-none hover:bg-slate-200 dark:hover:bg-white/10 transition-colors cursor-pointer border border-slate-200 dark:border-white/10"
                                 >
-                                    <option value="en-IN" className="bg-neutral-900 text-white">🇬🇧 English (India)</option>
-                                    <option value="hi-IN" className="bg-neutral-900 text-white">🇮🇳 Hindi</option>
-                                    <option value="ta-IN" className="bg-neutral-900 text-white">🇮🇳 Tamil</option>
-                                    <option value="te-IN" className="bg-neutral-900 text-white">🇮🇳 Telugu</option>
-                                    <option value="bn-IN" className="bg-neutral-900 text-white">🇮🇳 Bengali</option>
-                                    <option value="kn-IN" className="bg-neutral-900 text-white">🇮🇳 Kannada</option>
-                                    <option value="ml-IN" className="bg-neutral-900 text-white">🇮🇳 Malayalam</option>
-                                    <option value="mr-IN" className="bg-neutral-900 text-white">🇮🇳 Marathi</option>
-                                    <option value="gu-IN" className="bg-neutral-900 text-white">🇮🇳 Gujarati</option>
+                                    {languages.map(lang => (
+                                        <option key={lang.code} value={lang.code} className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white">
+                                            {lang.flag} {lang.name}
+                                        </option>
+                                    ))}
                                 </select>
-                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400">
-                                    <Sparkles className="w-3.5 h-3.5" />
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                                    <ChevronDown className="w-3.5 h-3.5" />
                                 </div>
                             </div>
                         </div>
@@ -510,12 +553,12 @@ export default function RegionalChatPage() {
                     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
                         {currentSession?.messages.length === 0 ? (
                             <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-full">
-                                <div className="w-12 h-12 rounded-full bg-white dark:bg-white/10 flex items-center justify-center mb-6 shadow-sm border border-neutral-200 dark:border-white/5">
-                                    <Sparkles className="w-6 h-6 text-indigo-500 dark:text-indigo-400" />
+                                <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center mb-6 shadow-lg shadow-teal-500/25 animate-float">
+                                    <Sparkles className="w-8 h-8 text-white" />
                                 </div>
-                                <h2 className="text-2xl font-semibold text-neutral-900 dark:text-white mb-3 tracking-tight">Namaste! How can I help?</h2>
-                                <p className="text-neutral-500 dark:text-neutral-400 max-w-md mb-8 leading-relaxed text-center">
-                                    I am your multilingual regional health assistant. Ask me questions in your preferred language about your uploaded documents.
+                                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white mb-3 tracking-tight">{t('regional.welcome.title')}</h2>
+                                <p className="text-slate-500 dark:text-slate-400 max-w-md mb-8 leading-relaxed text-center">
+                                    {t('regional.welcome.subtitle')}
                                 </p>
                             </div>
                         ) : (
@@ -525,26 +568,28 @@ export default function RegionalChatPage() {
                                     className={`flex gap-4 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                                 >
                                     {msg.role === 'assistant' && (
-                                        <div className="w-8 h-8 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center text-white flex-shrink-0 mt-1 shadow-lg border border-white/10">
+                                        <div className="w-8 h-8 bg-gradient-to-tr from-teal-500 to-electric-blue rounded-lg flex items-center justify-center text-white flex-shrink-0 mt-1 shadow-lg border border-white/10">
                                             <Bot className="w-4 h-4" />
                                         </div>
                                     )}
                                     <div className="flex flex-col max-w-[85%] lg:max-w-[70%]">
                                         <div
                                             className={`
-                                                relative group rounded-2xl px-5 py-3.5 shadow-md
-                                                ${msg.role === 'user'
-                                                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 rounded-tr-sm'
-                                                    : 'bg-transparent text-neutral-900 dark:text-neutral-100 px-0'}
+                                                relative group rounded-2xl px-5 py-3.5 shadow-md break-words overflow-hidden
+                                                ${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}
                                             `}
                                         >
-                                            <p className="whitespace-pre-wrap leading-relaxed text-[15px]">{msg.content}</p>
+                                            {msg.role === 'assistant' ? (
+                                                <MessageRenderer content={msg.content} />
+                                            ) : (
+                                                <p className="whitespace-pre-wrap leading-relaxed text-[15px]">{msg.content}</p>
+                                            )}
 
                                             {/* TTS Button */}
                                             {msg.role === 'assistant' && (
                                                 <button
                                                     onClick={() => playTextToSpeech(msg.content, index)}
-                                                    className={`absolute -right-10 top-2 p-2 rounded-lg hover:bg-white/10 transition-colors ${playingMessageIndex === index ? 'text-indigo-400 animate-pulse' : 'text-neutral-500 hover:text-indigo-400'
+                                                    className={`absolute -right-10 top-2 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors ${playingMessageIndex === index ? 'text-teal-500 animate-pulse' : 'text-slate-400 hover:text-teal-500'
                                                         }`}
                                                     title="Read aloud"
                                                 >
@@ -552,12 +597,12 @@ export default function RegionalChatPage() {
                                                 </button>
                                             )}
                                         </div>
-                                        <span className="text-[10px] text-neutral-500 mt-1.5 px-1 self-end font-mono">
+                                        <span className="text-[10px] text-slate-400 mt-1.5 px-1 self-end font-mono">
                                             {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>
                                     </div>
                                     {msg.role === 'user' && (
-                                        <div className="w-8 h-8 bg-neutral-100 dark:bg-neutral-800 rounded-lg flex items-center justify-center text-neutral-400 flex-shrink-0 mt-1 overflow-hidden border border-neutral-200 dark:border-white/10">
+                                        <div className="w-8 h-8 bg-slate-100 dark:bg-neutral-800 rounded-lg flex items-center justify-center text-slate-400 flex-shrink-0 mt-1 overflow-hidden border border-slate-200 dark:border-white/10">
                                             {user.photoURL ? (
                                                 <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
                                             ) : (
@@ -570,14 +615,14 @@ export default function RegionalChatPage() {
                         )}
                         {sending && (
                             <div className="flex gap-4">
-                                <div className="w-8 h-8 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center text-white flex-shrink-0 border border-white/10">
+                                <div className="w-8 h-8 bg-gradient-to-tr from-teal-500 to-electric-blue rounded-lg flex items-center justify-center text-white flex-shrink-0 border border-white/10">
                                     <Bot className="w-4 h-4" />
                                 </div>
-                                <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-5 py-4 shadow-sm backdrop-blur-md">
+                                <div className="chat-bubble-ai">
                                     <div className="flex space-x-1.5">
-                                        <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce"></div>
-                                        <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
-                                        <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
+                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce"></div>
+                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
+                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
                                     </div>
                                 </div>
                             </div>
@@ -585,7 +630,7 @@ export default function RegionalChatPage() {
 
                         {error && (
                             <div className="flex justify-center">
-                                <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm flex items-center gap-2 backdrop-blur-sm">
+                                <div className="bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg text-sm flex items-center gap-2 backdrop-blur-sm">
                                     <AlertCircle className="w-4 h-4" />
                                     {error}
                                 </div>
@@ -596,16 +641,16 @@ export default function RegionalChatPage() {
                     </div>
 
                     {/* Input Area */}
-                    <div className="p-4 bg-transparent">
+                    <div className="p-4 bg-white/80 dark:bg-[#0f172a]/80 backdrop-blur-xl border-t border-slate-200 dark:border-white/5">
                         <div className="max-w-3xl mx-auto">
-                            <form onSubmit={handleSend} className="bg-white dark:bg-neutral-800 rounded-3xl shadow-lg border border-neutral-200 dark:border-white/5 p-2 flex items-end">
+                            <form onSubmit={handleSend} className="glass-card p-2.5 flex items-center">
                                 <div className="flex-1 flex items-center">
                                     <input
                                         type="text"
                                         value={input}
                                         onChange={(e) => setInput(e.target.value)}
-                                        placeholder={isRecording ? "Listening..." : "Ask your regional assistant..."}
-                                        className="flex-1 bg-transparent border-none text-neutral-900 dark:text-white placeholder-neutral-500 focus:ring-0 text-sm py-3 px-3"
+                                        placeholder={isRecording ? t('regional.input.listening') : t('regional.input.placeholder')}
+                                        className="flex-1 bg-transparent border-none text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-0 text-sm py-3 px-3"
                                         disabled={sending}
                                     />
                                     <button
@@ -613,7 +658,7 @@ export default function RegionalChatPage() {
                                         onClick={isRecording ? stopRecording : startRecording}
                                         className={`p-2 rounded-full transition-all ${isRecording
                                             ? 'text-red-500 bg-red-500/10 hover:bg-red-500/20 animate-pulse'
-                                            : 'text-neutral-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-neutral-100 dark:hover:bg-white/5'
+                                            : 'text-slate-400 hover:text-teal-500 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-white/5'
                                             }`}
                                         title={isRecording ? "Stop recording" : "Start recording"}
                                     >
@@ -623,16 +668,16 @@ export default function RegionalChatPage() {
                                 <button
                                     type="submit"
                                     disabled={!input.trim() || sending}
-                                    className={`p-2 ml-2 rounded-full transition-all duration-200 ${input.trim()
-                                        ? 'bg-black dark:bg-white text-white dark:text-black hover:opacity-90'
-                                        : 'bg-neutral-200 dark:bg-white/10 text-neutral-400 cursor-not-allowed'
+                                    className={`p-2.5 ml-2 rounded-xl transition-all duration-200 ${input.trim()
+                                        ? 'btn-gradient-primary text-white shadow-lg shadow-teal-500/20 hover:shadow-teal-500/30'
+                                        : 'bg-slate-100 dark:bg-white/5 text-slate-400 cursor-not-allowed'
                                         }`}
                                 >
                                     {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                                 </button>
                             </form>
-                            <p className="text-center text-xs text-neutral-500 dark:text-neutral-400 mt-3 font-medium">
-                                AI can make mistakes. Please verify important information.
+                            <p className="text-center text-xs text-slate-500 dark:text-slate-400 mt-3 font-medium">
+                                {t('regional.disclaimer')}
                             </p>
                         </div>
                     </div>
