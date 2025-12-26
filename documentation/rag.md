@@ -1,27 +1,210 @@
-# RAG Pipeline Documentation
+# Regional Health Assistance Chatbot - Full Project Documentation
 
-## Architecture Overview
+> **Research Paper Reference Document**  
+> Complete System Architecture and Process Flow
+
+---
+
+## Full Project Process Diagram
+
+```mermaid
+flowchart TB
+    %% ========== USER LAYER ==========
+    subgraph UserLayer["👤 USER LAYER"]
+        USER["User"]
+    end
+    
+    %% ========== FRONTEND LAYER ==========
+    subgraph FrontendLayer["🖥️ FRONTEND LAYER (Next.js 14)"]
+        direction LR
+        HOME["Home Page"]
+        RCHAT["Regional Chat"]
+        AICHAT["AI Chat"]
+        REPORT["Report Analyzer"]
+        ADMIN["Admin Dashboard"]
+    end
+    
+    %% ========== API LAYER ==========
+    subgraph APILayer["⚙️ API LAYER (FastAPI)"]
+        direction LR
+        CHATAPI["/api/chat"]
+        INGESTAPI["/api/ingest"]
+        REPORTAPI["/api/reports"]
+        TRANSLATEAPI["/api/translate"]
+        ADMINAPI["/api/admin"]
+        TTSAPI["/api/tts"]
+    end
+    
+    %% ========== PROCESSING LAYER ==========
+    subgraph ProcessingLayer["🔄 PROCESSING LAYER"]
+        direction TB
+        
+        subgraph RAGPipeline["RAG Pipeline"]
+            LOADER["Document Loader"]
+            SPLITTER["Text Splitter"]
+            EMBEDDER["Embedding Model<br/>(all-MiniLM-L6-v2)"]
+            RETRIEVER["Vector Retriever<br/>(k=100)"]
+        end
+        
+        subgraph QueryProcessing["Query Processing"]
+            SPELL["Spell Correction"]
+            INTENT["Intent Classification"]
+            ROUTING["Query Routing"]
+        end
+        
+        subgraph DataAnalysis["Data Analysis"]
+            PANDAS["Pandas Agent"]
+            GEO["Geospatial Search"]
+            CHART["Chart Generator"]
+        end
+        
+        subgraph Services["Services"]
+            TRANSLATE["Translation Service"]
+            TTS["Text-to-Speech"]
+            OCR["OCR Service"]
+        end
+    end
+    
+    %% ========== AI LAYER ==========
+    subgraph AILayer["🤖 AI LAYER"]
+        direction LR
+        LLAMA["Llama 3.3 70B<br/>(Lightning AI)"]
+        CUSTOM["Custom Fine-tuned<br/>Model"]
+        VISION["Vision Model<br/>(Report Analysis)"]
+    end
+    
+    %% ========== STORAGE LAYER ==========
+    subgraph StorageLayer["💾 STORAGE LAYER"]
+        direction LR
+        CHROMA[("ChromaDB<br/>Vector Store")]
+        CSV[("CSV Data<br/>Files")]
+        APPWRITE[("Appwrite DB<br/>Chat History")]
+        DOCS[("PDF/TXT<br/>Documents")]
+    end
+    
+    %% ========== CONNECTIONS ==========
+    USER --> FrontendLayer
+    
+    HOME --> USER
+    RCHAT --> CHATAPI
+    AICHAT --> CHATAPI
+    REPORT --> REPORTAPI
+    ADMIN --> ADMINAPI
+    
+    CHATAPI --> QueryProcessing
+    CHATAPI --> RAGPipeline
+    CHATAPI --> DataAnalysis
+    
+    INGESTAPI --> LOADER
+    LOADER --> SPLITTER --> EMBEDDER --> CHROMA
+    
+    REPORTAPI --> OCR
+    REPORTAPI --> VISION
+    
+    TRANSLATEAPI --> TRANSLATE
+    TTSAPI --> TTS
+    
+    RETRIEVER --> CHROMA
+    PANDAS --> CSV
+    
+    QueryProcessing --> LLAMA
+    RAGPipeline --> LLAMA
+    DataAnalysis --> LLAMA
+    OCR --> VISION
+    
+    LLAMA --> TRANSLATE
+    LLAMA --> TTS
+    LLAMA --> APPWRITE
+    
+    DOCS --> LOADER
+```
+
+---
+
+## Detailed Process Flow
 
 ```mermaid
 flowchart TD
-    A[📁 Document Upload<br/>PDF, TXT, CSV] --> B[Ingestion Router<br/>ingest.py]
-    B --> C{File Type?}
-    C -->|PDF/TXT| D[Document Loader<br/>PyPDFLoader/TextLoader]
-    C -->|CSV| E[Data Directory<br/>For Pandas Analysis]
-    D --> F[Text Splitter<br/>RecursiveCharacterTextSplitter]
-    F --> G[Embeddings<br/>HuggingFace all-MiniLM-L6-v2]
-    G --> H[(ChromaDB<br/>Vector Store)]
+    A["📄 Step 1: Data Ingestion<br/>(PDF, TXT, CSV Upload)"]
+    B["📥 Step 2: Document Processing<br/>(Loader → Splitter → Embedder → Vector Store)"]
+    C["💬 Step 3: User Query Input<br/>(Frontend → API → Spell Correction → Intent Classification)"]
+    D["🔍 Step 4: Query Routing & Retrieval<br/>(RAG Path / Data Path / Location Path → Context Assembly)"]
+    E["🤖 Step 5: LLM Response Generation<br/>(Prompt + Context → Llama 3.3 70B → Response)"]
+    F["🌐 Step 6: Post-Processing<br/>(Translation → Text-to-Speech → Save to Database)"]
+    G["👤 Step 7: Response Delivery<br/>(Formatted Response → Display to User)"]
     
-    I[👤 User Query] --> J[Chat Router<br/>chat.py]
-    J --> K{Query Type?}
-    K -->|Data Query| L[Pandas DataFrame Agent]
-    K -->|General Query| M[RAG Chain]
-    
-    L --> N[CSV Data Analysis]
-    M --> O[Vector Retrieval<br/>k=100 documents]
-    O --> P[LLM<br/>Llama 3.3 70B]
-    N --> P
-    P --> Q[🤖 Response to User]
+    A --> B --> C --> D --> E --> F --> G
+```
+
+---
+
+## Feature Modules
+
+| Module | Description | Technologies |
+|--------|-------------|--------------|
+| **Regional Chat** | RAG-based health Q&A with regional language support | ChromaDB, Llama 3.3, Translation API |
+| **AI Chat** | Direct conversation with custom-trained health model | Lightning AI, Custom Model |
+| **Report Analyzer** | OCR-based medical report analysis | Tesseract, Vision Model |
+| **Admin Dashboard** | System monitoring and statistics | Appwrite, FastAPI |
+| **Document Ingestion** | Upload and process health documents | PyPDF, LangChain |
+
+---
+
+## Technical Stack
+
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| **Frontend** | Next.js 14, TypeScript, TailwindCSS | User Interface |
+| **Backend** | FastAPI, Python 3.10+ | API Server |
+| **Vector DB** | ChromaDB | Document Embeddings |
+| **Embedding** | all-MiniLM-L6-v2 (384 dim) | Text Vectorization |
+| **LLM** | Llama 3.3 70B (Lightning AI) | Response Generation |
+| **Database** | Appwrite | Chat History, User Data |
+| **Translation** | Llama-based Translation | Multi-language Support |
+| **TTS** | gTTS | Audio Response |
+
+---
+
+## System Flow Summary
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    REGIONAL HEALTH ASSISTANCE CHATBOT                    │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                          │
+│   👤 USER                                                                │
+│      │                                                                   │
+│      ▼                                                                   │
+│   ┌──────────────────────────────────────────────────────────────┐      │
+│   │  FRONTEND (Next.js)                                          │      │
+│   │  • Regional Chat  • AI Chat  • Report Analyzer  • Admin      │      │
+│   └──────────────────────────────────────────────────────────────┘      │
+│      │                                                                   │
+│      ▼                                                                   │
+│   ┌──────────────────────────────────────────────────────────────┐      │
+│   │  BACKEND (FastAPI)                                           │      │
+│   │  • Chat API  • Ingest API  • Report API  • Translate API     │      │
+│   └──────────────────────────────────────────────────────────────┘      │
+│      │                                                                   │
+│      ▼                                                                   │
+│   ┌──────────────────────────────────────────────────────────────┐      │
+│   │  PROCESSING                                                   │      │
+│   │  • RAG Pipeline  • Query Routing  • Data Analysis            │      │
+│   └──────────────────────────────────────────────────────────────┘      │
+│      │                                                                   │
+│      ▼                                                                   │
+│   ┌──────────────────────────────────────────────────────────────┐      │
+│   │  AI MODELS                                                    │      │
+│   │  • Llama 3.3 70B  • Custom Model  • Vision Model             │      │
+│   └──────────────────────────────────────────────────────────────┘      │
+│      │                                                                   │
+│      ▼                                                                   │
+│   ┌──────────────────────────────────────────────────────────────┐      │
+│   │  STORAGE                                                      │      │
+│   │  • ChromaDB  • Appwrite  • CSV Files  • Documents            │      │
+│   └──────────────────────────────────────────────────────────────┘      │
+│                                                                          │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
