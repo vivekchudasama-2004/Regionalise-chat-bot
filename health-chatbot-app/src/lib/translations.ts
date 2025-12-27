@@ -12,6 +12,7 @@ export const translations = {
         'nav.sign_out': 'Sign Out',
         'nav.new_chat': 'New Chat',
         'nav.health_ai': 'Health AI',
+        'nav.outbreaks': 'Outbreak Dashboard',
 
         // Onboarding
         'onboarding.title': 'Welcome to Health AI',
