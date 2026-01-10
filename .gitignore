@@ -47,3 +47,8 @@ dataset/
 .DS_Store
 Thumbs.db
 ./__pycache__/
+
+# Generated content
+backend_fastapi/static/audio/*.mp3
+backend_fastapi/chroma_db/
+backend_fastapi/temp_recording.webm
