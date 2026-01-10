@@ -1,6 +1,6 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Body
 from fastapi.responses import FileResponse
-from services.speech_service import transcribe_audio, generate_speech
+from services.speech_service import transcribe_audio, generate_speech_async
 import shutil
 import os
 
@@ -28,10 +28,10 @@ async def speech_to_text(file: UploadFile = File(...), language: str = "en-in"):
 @router.post("/tts")
 async def text_to_speech(text: str = Body(..., embed=True), language: str = Body("en-in", embed=True)):
     """
-    Convert text to audio file.
+    Convert text to audio file (async for faster response).
     """
     try:
-        file_path = generate_speech(text, language)
+        file_path = await generate_speech_async(text, language)
         return FileResponse(file_path, media_type="audio/mpeg", filename="speech.mp3")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
