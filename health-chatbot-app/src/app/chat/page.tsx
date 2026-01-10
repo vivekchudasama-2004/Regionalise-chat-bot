@@ -7,8 +7,43 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { databases } from '@/lib/appwrite';
 import { ID, Query } from 'appwrite';
 import Sidebar from '@/components/Sidebar';
-import { Send, Bot, User, Sparkles, Plus, Trash2, MessageSquare, AlertCircle, Mic, Square, Volume2, Globe, ChevronDown, Check } from 'lucide-react';
+import { Send, Bot, User, Sparkles, Plus, Trash2, MessageSquare, Mic, Square, Volume2, Globe, ChevronDown, Check, Clock, Stethoscope, Heart, Brain } from 'lucide-react';
 import MessageRenderer from '@/components/MessageRenderer';
+import toast from 'react-hot-toast';
+import { SkeletonChatMessage } from '@/components/ui/Skeleton';
+
+// Helper function for relative time
+function formatRelativeTime(timestamp: number): string {
+    const now = Date.now();
+    const diff = now - timestamp;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    if (days < 7) return `${days}d ago`;
+    return new Date(timestamp).toLocaleDateString();
+}
+
+// Helper to check if two timestamps are on different days
+function isDifferentDay(ts1: number, ts2: number): boolean {
+    const d1 = new Date(ts1).toDateString();
+    const d2 = new Date(ts2).toDateString();
+    return d1 !== d2;
+}
+
+function formatDateSeparator(timestamp: number): string {
+    const date = new Date(timestamp);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+}
 
 const AI_CHAT_DB_ID = '693718fa0035792b67ac';
 const AI_CHAT_COLLECTION_ID = 'ai_chats';
@@ -407,7 +442,7 @@ export default function ChatPage() {
             setSessions(prev => prev.map(s =>
                 s.$id === currentSessionId ? { ...s, messages: [...s.messages, errorMessage] } : s
             ));
-            setError(errorMessageContent);
+            toast.error(error.message || 'Could not connect to AI');
         } finally {
             setIsTyping(false);
         }
@@ -440,7 +475,32 @@ export default function ChatPage() {
         t('chat.prompt.bp')
     ];
 
-    if (loading) return null;
+    // Skeleton loading state
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-[#080c14] flex transition-colors duration-500">
+                <Sidebar />
+                <main className="lg:pl-64 flex-1 flex h-screen bg-grid-pattern">
+                    <div className="flex-1 flex flex-col">
+                        <header className="px-6 py-4 bg-white/80 dark:bg-[#0f172a]/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/5">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/20 to-blue-500/20 animate-pulse" />
+                                <div className="space-y-2">
+                                    <div className="h-4 w-32 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                                    <div className="h-3 w-24 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                                </div>
+                            </div>
+                        </header>
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            <SkeletonChatMessage />
+                            <SkeletonChatMessage isUser />
+                            <SkeletonChatMessage />
+                        </div>
+                    </div>
+                </main>
+            </div>
+        );
+    }
 
     const currentSession = sessions.find(s => s.$id === currentSessionId);
 
@@ -533,14 +593,7 @@ export default function ChatPage() {
 
                     {/* Messages Area */}
                     <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                        {error && (
-                            <div className="flex justify-center mb-4 px-6">
-                                <div className="bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg text-sm flex items-center gap-2 backdrop-blur-sm">
-                                    <AlertCircle className="w-4 h-4" />
-                                    {error}
-                                </div>
-                            </div>
-                        )}
+                        {/* Errors now shown via toast notifications */}
 
                         {(!currentSession || currentSession.messages.length === 0) ? (
                             <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
@@ -564,42 +617,62 @@ export default function ChatPage() {
                             </div>
                         ) : (
                             <>
-                                {currentSession.messages.map((message, idx) => (
-                                    <div
-                                        key={idx}
-                                        className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                                    >
-                                        {message.role === 'assistant' && (
-                                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500/20 to-blue-500/20 border border-teal-100 dark:border-white/10 flex items-center justify-center flex-shrink-0">
-                                                <Bot className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                                            </div>
-                                        )}
-                                        <div className={`max-w-xl px-5 py-4 break-words overflow-hidden ${message.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}`}>
-                                            {message.role === 'assistant' ? (
-                                                <MessageRenderer content={translatedContent[idx] || message.content} />
-                                            ) : (
-                                                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{translatedContent[idx] || message.content}</p>
-                                            )}
-                                        </div>
-                                        {/* TTS Button */}
-                                        <button
-                                            onClick={() => playTextToSpeech(translatedContent[idx] || message.content, idx)}
-                                            className={`p-2 rounded-full transition-colors ${playingMessageIndex === idx
-                                                ? 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-500/10'
-                                                : 'text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
-                                                }`}
-                                            title="Read aloud"
-                                        >
-                                            <Volume2 className={`w-4 h-4 ${playingMessageIndex === idx ? 'animate-pulse' : ''}`} />
-                                        </button>
+                                {currentSession.messages.map((message, idx) => {
+                                    const prevMessage = currentSession.messages[idx - 1];
+                                    const showDateSeparator = idx === 0 || (prevMessage && isDifferentDay(prevMessage.timestamp, message.timestamp));
 
-                                        {message.role === 'user' && (
-                                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center flex-shrink-0">
-                                                <User className="w-5 h-5 text-white" />
+                                    return (
+                                        <div key={idx}>
+                                            {showDateSeparator && (
+                                                <div className="flex items-center justify-center my-6">
+                                                    <div className="flex items-center gap-2 px-4 py-1.5 bg-slate-100 dark:bg-white/5 rounded-full">
+                                                        <Clock className="w-3 h-3 text-slate-400" />
+                                                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                            {formatDateSeparator(message.timestamp)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <div className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                                {message.role === 'assistant' && (
+                                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500/20 to-blue-500/20 border border-teal-100 dark:border-white/10 flex items-center justify-center flex-shrink-0">
+                                                        <Bot className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                                                    </div>
+                                                )}
+                                                <div className="flex flex-col">
+                                                    <div className={`max-w-xl px-5 py-4 break-words overflow-hidden ${message.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}`}>
+                                                        {message.role === 'assistant' ? (
+                                                            <MessageRenderer content={translatedContent[idx] || message.content} />
+                                                        ) : (
+                                                            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{translatedContent[idx] || message.content}</p>
+                                                        )}
+                                                    </div>
+                                                    <span className={`text-[10px] text-slate-400 mt-1 ${message.role === 'user' ? 'text-right' : 'text-left'}`}>
+                                                        {formatRelativeTime(message.timestamp)}
+                                                    </span>
+                                                </div>
+                                                {/* TTS Button */}
+                                                <button
+                                                    onClick={() => playTextToSpeech(translatedContent[idx] || message.content, idx)}
+                                                    className={`p-2 rounded-full transition-colors self-start ${playingMessageIndex === idx
+                                                        ? 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-500/10'
+                                                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+                                                        }`}
+                                                    title="Read aloud"
+                                                    aria-label="Read message aloud"
+                                                >
+                                                    <Volume2 className={`w-4 h-4 ${playingMessageIndex === idx ? 'animate-pulse' : ''}`} />
+                                                </button>
+
+                                                {message.role === 'user' && (
+                                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center flex-shrink-0">
+                                                        <User className="w-5 h-5 text-white" />
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                ))}
+                                        </div>
+                                    );
+                                })}
 
                                 {isTyping && (
                                     <div className="flex gap-4 justify-start">

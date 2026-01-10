@@ -6,10 +6,11 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translations, Language } from '@/lib/translations';
 import { useRouter } from 'next/navigation';
-import { User, Moon, Sun, Save, Loader2, Camera, Globe, Check, Palette } from 'lucide-react';
+import { User, Moon, Sun, Save, Loader2, Camera, Globe, Check, Palette, Eye, Zap } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import { account, storage } from '@/lib/appwrite';
 import { ID } from 'appwrite';
+import { useAccessibility } from '@/components/ui/AccessibilityProvider';
 
 const BUCKET_ID = 'health-app-storage';
 
@@ -17,6 +18,7 @@ export default function ProfilePage() {
     const { user, loading: authLoading, updatePreferences } = useAuth();
     const { theme, setTheme } = useTheme();
     const { language, setLanguage, t } = useLanguage();
+    const { highContrast, toggleHighContrast, reducedMotion, toggleReducedMotion } = useAccessibility();
     const router = useRouter();
 
     const [displayName, setDisplayName] = useState('');
@@ -229,6 +231,59 @@ export default function ProfilePage() {
                                         </div>
                                         <span className="text-sm font-semibold">{t('settings.theme.dark')}</span>
                                     </button>
+                                </div>
+                            </section>
+
+                            {/* Accessibility */}
+                            <section>
+                                <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                                    <Eye className="w-5 h-5 text-slate-400" />
+                                    Accessibility
+                                </h3>
+                                <div className="space-y-4">
+                                    {/* High Contrast Toggle */}
+                                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <div className={`p-2 rounded-lg ${highContrast ? 'bg-teal-100 dark:bg-teal-500/20' : 'bg-slate-100 dark:bg-white/10'}`}>
+                                                <Eye className={`w-5 h-5 ${highContrast ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500 dark:text-slate-400'}`} />
+                                            </div>
+                                            <div>
+                                                <p className="font-medium text-slate-900 dark:text-white">High Contrast Mode</p>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">Increase color contrast for better visibility</p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={toggleHighContrast}
+                                            className={`relative w-12 h-6 rounded-full transition-colors ${highContrast ? 'bg-teal-500' : 'bg-slate-300 dark:bg-white/20'}`}
+                                            role="switch"
+                                            aria-checked={highContrast}
+                                            aria-label="Toggle high contrast mode"
+                                        >
+                                            <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${highContrast ? 'translate-x-6' : 'translate-x-0'}`} />
+                                        </button>
+                                    </div>
+
+                                    {/* Reduced Motion Toggle */}
+                                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <div className={`p-2 rounded-lg ${reducedMotion ? 'bg-teal-100 dark:bg-teal-500/20' : 'bg-slate-100 dark:bg-white/10'}`}>
+                                                <Zap className={`w-5 h-5 ${reducedMotion ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500 dark:text-slate-400'}`} />
+                                            </div>
+                                            <div>
+                                                <p className="font-medium text-slate-900 dark:text-white">Reduced Motion</p>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">Minimize animations and transitions</p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={toggleReducedMotion}
+                                            className={`relative w-12 h-6 rounded-full transition-colors ${reducedMotion ? 'bg-teal-500' : 'bg-slate-300 dark:bg-white/20'}`}
+                                            role="switch"
+                                            aria-checked={reducedMotion}
+                                            aria-label="Toggle reduced motion"
+                                        >
+                                            <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${reducedMotion ? 'translate-x-6' : 'translate-x-0'}`} />
+                                        </button>
+                                    </div>
                                 </div>
                             </section>
 
