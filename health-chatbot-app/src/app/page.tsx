@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Activity, MessageCircle, FileSearch, MapPin, Shield, Sparkles, Check, Zap, Heart } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
