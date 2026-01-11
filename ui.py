@@ -1,7 +1,6 @@
 """
 Medical AI Chatbot - Web UI (Fixed for CPU/GPU compatibility)
 """
-
 import gradio as gr
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
 import torch
