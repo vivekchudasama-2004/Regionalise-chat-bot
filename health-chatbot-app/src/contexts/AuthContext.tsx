@@ -52,11 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     email: sessionUser.email,
                     displayName: sessionUser.name,
                     photoURL: avatarUrl,
-                    role: sessionUser.email === 'vivekchudasama39@gmail.com' ? 'admin' : 'user',
+
                     emailVerified: sessionUser.emailVerification,
                     createdAt: new Date(sessionUser.$createdAt),
                     lastActive: new Date(sessionUser.$updatedAt),
                     prefs: sessionUser.prefs || {}, // Load preferences from Appwrite
+                    role: sessionUser.prefs?.role === 'admin' ? 'admin' : 'user', // Dynamic Role from Prefs
                     settings: {
                         defaultMaxTokens: 150,
                         defaultTemperature: 0.7,
@@ -97,11 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             email: sessionUser.email,
             displayName: sessionUser.name,
             photoURL: avatarUrl,
-            role: sessionUser.email === 'vivekchudasama39@gmail.com' ? 'admin' : 'user',
+
             emailVerified: sessionUser.emailVerification,
             createdAt: new Date(sessionUser.$createdAt),
             lastActive: new Date(sessionUser.$updatedAt),
             prefs: sessionUser.prefs || {},
+            role: sessionUser.prefs?.role === 'admin' ? 'admin' : 'user',
             settings: {
                 defaultMaxTokens: 150,
                 defaultTemperature: 0.7,
