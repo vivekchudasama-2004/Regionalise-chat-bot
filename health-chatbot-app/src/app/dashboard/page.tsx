@@ -8,7 +8,7 @@ import Sidebar from '@/components/Sidebar';
 import { databases } from '@/lib/appwrite';
 import { Query } from 'appwrite';
 import {
-    MessageSquare, FileText, MapPin, ArrowRight, TrendingUp, Sparkles, Clock, Bell
+    MessageSquare, FileText, MapPin, ArrowRight, TrendingUp, Sparkles, Clock
 } from 'lucide-react';
 import Sparkline, { generateWeeklyData } from '@/components/ui/Sparkline';
 import { SkeletonDashboard } from '@/components/ui/Skeleton';
@@ -261,10 +261,7 @@ export default function DashboardPage() {
                             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{user?.displayName || 'User'}</p>
                         </div>
                         <div className="flex items-center gap-4">
-                            <button className="relative p-2.5 glass-card hover:bg-slate-100 dark:hover:bg-white/10 transition-all">
-                                <Bell className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-                                <span className="absolute top-2 right-2 w-2 h-2 bg-teal-500 rounded-full border border-white dark:border-[#0f172a]" />
-                            </button>
+
                             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center text-white font-bold shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40 transition-all duration-300 hover:scale-105 cursor-pointer">
                                 {user?.displayName?.charAt(0) || 'U'}
                             </div>
