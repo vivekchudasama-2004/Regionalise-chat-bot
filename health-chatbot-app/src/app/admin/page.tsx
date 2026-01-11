@@ -1,20 +1,62 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
-    LayoutDashboard, Users, BarChart3, Settings, LogOut,
-    Activity, Shield, Search, Bell, Menu, X, CheckCircle, AlertTriangle, FileText,
-    UploadCloud, Trash2, MoreVertical, ChevronRight, File
+    Users,
+    LayoutDashboard,
+    FileText,
+    LogOut,
+    Menu,
+    Shield,
+    ChevronRight,
+    BarChart3,
+    Activity,
+    Search,
+    PieChart,
+    Map as MapIcon,
+    Sparkles,
+    Zap,
+    Settings,
+    Bell,
+    X,
+    CheckCircle,
+    AlertTriangle,
+    UploadCloud,
+    Trash2,
+    MoreVertical,
+    File as FileIcon
 } from 'lucide-react';
 import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-    PieChart, Pie, Cell, LineChart, Line, AreaChart, Area
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    Pie,
+    Cell,
+    Legend
 } from 'recharts';
 import { AnalyticsService } from '@/lib/analytics';
 import UserTable from '@/components/admin/UserTable';
+import dynamic from 'next/dynamic';
+import ReactMarkdown from 'react-markdown';
+
+// Dynamic import for Leaflet map to avoid SSR issues
+const AdminMap = dynamic(() => import('@/components/admin/AdminMap'), {
+    ssr: false,
+    loading: () => (
+        <div className="h-[400px] flex items-center justify-center bg-slate-100 dark:bg-slate-800/50 rounded-xl">
+            <span className="text-slate-500 animate-pulse">Loading Heatmap...</span>
+        </div>
+    )
+});
 
 interface DashboardStats {
     totalUsers: number;
@@ -49,6 +91,17 @@ export default function AdminDashboard() {
     });
     const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
     const [userGrowth, setUserGrowth] = useState<any[]>([]);
+
+    // New Analytics States
+    const [featureUsage, setFeatureUsage] = useState<any[]>([]);
+    const [keywordStats, setKeywordStats] = useState<any[]>([]);
+    const [detailedUsers, setDetailedUsers] = useState<any[]>([]);
+
+    // Advanced Features Lists
+    const [heatmapData, setHeatmapData] = useState<any[]>([]);
+    const [insights, setInsights] = useState<{ content: string } | null>(null);
+    const [effectiveness, setEffectiveness] = useState<{ score: number, sentiment: string, analysis: string } | null>(null);
+
     const [dashboardLoading, setDashboardLoading] = useState(true);
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -75,15 +128,31 @@ export default function AdminDashboard() {
         setDashboardLoading(true);
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const [statsRes, activityRes, growthRes] = await Promise.all([
+            const [statsRes, activityRes, growthRes, usageRes, keywordsRes, usersRes, heatmapRes, insightsRes, effectRes] = await Promise.all([
                 fetch(`${apiUrl}/admin/stats`),
                 fetch(`${apiUrl}/admin/activity`),
-                fetch(`${apiUrl}/admin/users/growth`)
+                fetch(`${apiUrl}/admin/users/growth`),
+                fetch(`${apiUrl}/admin/analytics/usage`),
+                fetch(`${apiUrl}/admin/analytics/keywords`),
+                fetch(`${apiUrl}/admin/analytics/users`),
+                fetch(`${apiUrl}/admin/analytics/heatmap`),
+                fetch(`${apiUrl}/admin/analytics/insights`),
+                fetch(`${apiUrl}/admin/analytics/effectiveness`)
             ]);
 
             if (statsRes.ok) setStats(await statsRes.json());
             if (activityRes.ok) setActivityLog(await activityRes.json());
             if (growthRes.ok) setUserGrowth(await growthRes.json());
+
+            // Set new analytics data
+            if (usageRes.ok) setFeatureUsage(await usageRes.json());
+            if (keywordsRes.ok) setKeywordStats(await keywordsRes.json());
+            if (usersRes.ok) setDetailedUsers(await usersRes.json());
+
+            // Advanced Features
+            if (heatmapRes.ok) setHeatmapData(await heatmapRes.json());
+            if (insightsRes.ok) setInsights(await insightsRes.json());
+            if (effectRes.ok) setEffectiveness(await effectRes.json());
 
         } catch (error) {
             console.error("Dashboard Load Error", error);
@@ -248,6 +317,29 @@ export default function AdminDashboard() {
                 <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                     {activeTab === 'overview' && (
                         <div className="space-y-8 animate-fade-in-up">
+                            {/* AI Insights Card */}
+                            {insights && (
+                                <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 shadow-lg relative overflow-hidden group">
+                                    <div className="absolute inset-0 bg-grid-pattern opacity-10" />
+                                    <div className="flex flex-col md:flex-row gap-6 relative z-10">
+                                        <div className="flex-shrink-0">
+                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                                                <Sparkles className="w-6 h-6" />
+                                            </div>
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                                                AI Daily Briefing
+                                                <span className="text-[10px] uppercase font-bold text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded-full">Beta</span>
+                                            </h3>
+                                            <div className="prose prose-invert prose-sm max-w-none text-neutral-300">
+                                                <ReactMarkdown>{insights.content}</ReactMarkdown>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Stats Grid */}
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                 {[
@@ -290,7 +382,7 @@ export default function AdminDashboard() {
                                                 <div key={log.id} className="p-5 flex items-center justify-between hover:bg-white/5 transition-colors group">
                                                     <div className="flex items-center gap-4">
                                                         <div className={`w-2 rounded-full h-2 ${log.type === 'chat' ? 'bg-blue-500 shadow-blue-500/50' :
-                                                                'bg-purple-500 shadow-purple-500/50'
+                                                            'bg-purple-500 shadow-purple-500/50'
                                                             }`}></div>
                                                         <div>
                                                             <p className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">{log.action}</p>
@@ -358,7 +450,7 @@ export default function AdminDashboard() {
                                         <ResponsiveContainer width="100%" height="100%">
                                             <PieChart>
                                                 <Pie
-                                                    data={AnalyticsService.getFeatureUsage() as any}
+                                                    data={featureUsage}
                                                     cx="50%"
                                                     cy="50%"
                                                     innerRadius={80}
@@ -367,7 +459,7 @@ export default function AdminDashboard() {
                                                     dataKey="value"
                                                     stroke="none"
                                                 >
-                                                    {AnalyticsService.getFeatureUsage().map((entry, index) => (
+                                                    {featureUsage.map((entry, index) => (
                                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                                     ))}
                                                 </Pie>
@@ -381,12 +473,12 @@ export default function AdminDashboard() {
                                     </div>
                                 </div>
 
-                                {/* Top Keywords Chart */}
-                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                                {/* Top Keywords Chart (Existing) */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 flex-1">
                                     <h3 className="text-lg font-bold text-white mb-6">{t('admin.analytics.top_keywords')}</h3>
                                     <div className="h-80">
                                         <ResponsiveContainer width="100%" height="100%">
-                                            <BarChart data={AnalyticsService.getKeywordStats() as any} barSize={40}>
+                                            <BarChart data={keywordStats} barSize={40}>
                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
                                                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
                                                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
@@ -399,6 +491,71 @@ export default function AdminDashboard() {
                                             </BarChart>
                                         </ResponsiveContainer>
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* Detailed User Analysis Table */}
+                            <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
+                                <div className="p-6 border-b border-white/5">
+                                    <h3 className="text-lg font-bold text-white">Detailed User Analysis</h3>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-white/5 border-b border-white/5">
+                                            <tr>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">User</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Joined</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Messages</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Reports</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Searches</th>
+                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider text-right">Activity Score</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-white/5">
+                                            {detailedUsers.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={6} className="px-6 py-8 text-center text-neutral-600">No user activity found</td>
+                                                </tr>
+                                            ) : (
+                                                detailedUsers.map((u: any) => (
+                                                    <tr key={u.id} className="hover:bg-white/5 transition-colors">
+                                                        <td className="px-6 py-4">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
+                                                                    {u.name?.charAt(0) || 'U'}
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-sm font-semibold text-white">{u.name}</p>
+                                                                    <p className="text-xs text-neutral-500">{u.email}</p>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-6 py-4 text-sm text-neutral-400">
+                                                            {new Date(u.joined).toLocaleDateString()}
+                                                        </td>
+                                                        <td className="px-6 py-4">
+                                                            <span className="px-2 py-1 rounded-md bg-blue-500/10 text-blue-400 text-xs font-bold">{u.chats}</span>
+                                                        </td>
+                                                        <td className="px-6 py-4">
+                                                            <span className="px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 text-xs font-bold">{u.reports}</span>
+                                                        </td>
+                                                        <td className="px-6 py-4">
+                                                            <span className="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-bold">{u.searches}</span>
+                                                        </td>
+                                                        <td className="px-6 py-4 text-right transform">
+                                                            {/* Simple score: Chats + Reports*5 + Searches */}
+                                                            <div className="flex items-center justify-end gap-2">
+                                                                <span className="font-mono text-sm font-bold text-white">
+                                                                    {u.chats + (u.reports * 5) + u.searches}
+                                                                </span>
+                                                                <Activity className="w-4 h-4 text-neutral-600" />
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         </div>
@@ -476,7 +633,7 @@ export default function AdminDashboard() {
                                                     <td colSpan={4} className="px-6 py-12 text-center text-neutral-600">
                                                         <div className="flex flex-col items-center gap-3">
                                                             <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-neutral-700">
-                                                                <File className="w-6 h-6" />
+                                                                <FileIcon className="w-6 h-6" />
                                                             </div>
                                                             <p>{t('admin.documents.list.empty')}</p>
                                                         </div>
