@@ -33,6 +33,8 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
     const [newUser, setNewUser] = useState({ email: '', password: '', name: '', role: 'user' });
     const [createError, setCreateError] = useState<string | null>(null);
     const [mounted, setMounted] = useState(false);
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [updating, setUpdating] = useState<string | null>(null);
 
     useEffect(() => {
         setMounted(true);
@@ -107,6 +109,34 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
             setCreateError(err.message);
         } finally {
             setCreating(false);
+        }
+    };
+
+    const handleUpdateRole = async (userId: string, newRole: string) => {
+        setUpdating(userId);
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+            const res = await fetch(`${apiUrl}/admin/users/${userId}/role`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: newRole })
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.detail || 'Failed to update role');
+            }
+
+            // Refresh locally
+            setUsers(prev => prev.map(u =>
+                u.uid === userId ? { ...u, role: newRole } : u
+            ));
+            setOpenMenuId(null);
+        } catch (error: any) {
+            console.error('Update Role Error:', error);
+            alert(`Failed to update user role: ${error.message}`);
+        } finally {
+            setUpdating(null);
         }
     };
 
@@ -287,10 +317,42 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                                     <td className="px-6 py-4 text-sm text-neutral-400 font-mono">
                                         {new Date(u.createdAt).toLocaleDateString()}
                                     </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <button className="p-2 text-neutral-500 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+                                    <td className="px-6 py-4 text-right relative">
+                                        <button
+                                            onClick={() => setOpenMenuId(openMenuId === u.uid ? null : u.uid)}
+                                            className="p-2 text-neutral-500 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                                        >
                                             <MoreVertical className="w-4 h-4" />
                                         </button>
+
+                                        {openMenuId === u.uid && (
+                                            <>
+                                                <div
+                                                    className="fixed inset-0 z-10"
+                                                    onClick={() => setOpenMenuId(null)}
+                                                />
+                                                <div className="absolute right-0 mt-2 w-48 bg-[#0f172a] border border-white/10 rounded-xl shadow-xl z-20 overflow-hidden">
+                                                    <div className="p-1">
+                                                        <button
+                                                            onClick={() => handleUpdateRole(u.uid, 'admin')}
+                                                            disabled={updating === u.uid || u.role === 'admin'}
+                                                            className="w-full text-left px-3 py-2 rounded-lg text-sm text-neutral-300 hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                                        >
+                                                            <Shield className="w-4 h-4 text-purple-400" />
+                                                            Make Admin
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleUpdateRole(u.uid, 'user')}
+                                                            disabled={updating === u.uid || u.role === 'user'}
+                                                            className="w-full text-left px-3 py-2 rounded-lg text-sm text-neutral-300 hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                                        >
+                                                            <div className="w-4 h-4" />
+                                                            Revoke Admin
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </>
+                                        )}
                                     </td>
                                 </tr>
                             ))}
