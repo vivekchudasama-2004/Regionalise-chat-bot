@@ -54,36 +54,38 @@ export default function HospitalsPage() {
     };
 
     const searchHospitals = async (loc: { lat: number, lng: number }) => {
+        setSearching(true);
+        setError(null);
         try {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            setHospitals([
-                {
-                    id: '1',
-                    name: 'City General Hospital',
-                    address: '123 Medical Center Dr, Cityville',
-                    distance: '1.2 km',
-                    rating: 4.8,
-                    types: ['General', 'Emergency']
-                },
-                {
-                    id: '2',
-                    name: "St. Mary's Medical Center",
-                    address: '789 Healing Blvd, Metropolis',
-                    distance: '3.8 km',
-                    rating: 4.6,
-                    types: ['Specialty', 'Surgery']
-                },
-                {
-                    id: '3',
-                    name: 'Community Health Clinic',
-                    address: '456 Wellness Way, Townsburg',
-                    distance: '2.5 km',
-                    rating: 4.2,
-                    types: ['Clinic']
-                }
-            ]);
-        } catch {
+            const params = new URLSearchParams();
+            params.append('lat', loc.lat.toString());
+            params.append('lng', loc.lng.toString());
+            params.append('limit', '50');
+
+            const res = await fetch(`http://localhost:8001/api/hospitals?${params.toString()}`);
+            if (!res.ok) throw new Error('Failed to fetch hospitals');
+
+            const data = await res.json();
+
+            if (data.length === 0) {
+                setError('No hospitals found nearby.');
+                setHospitals([]);
+            } else {
+                // Map API response to UI model
+                const mappedHospitals = data.map((item: any) => ({
+                    id: item.Sr_No || Math.random().toString(),
+                    name: item.name || item.Hospital_Name,
+                    address: item.address || item.Address_Original_First_Line,
+                    distance: item.distance_text || 'Unknown',
+                    // Rating removed
+                    types: [item.category || item.Spl_Category || 'General']
+                }));
+                setHospitals(mappedHospitals);
+            }
+        } catch (err) {
+            console.error(err);
             setError(t('hospitals.search.error.fetch'));
+            // Fallback for demo if API fails? No, better to show error.
         } finally {
             setSearching(false);
         }
@@ -160,15 +162,7 @@ export default function HospitalsPage() {
                                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{hospital.name}</h3>
                                     <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-4">{hospital.address}</p>
 
-                                    <div className="flex items-center gap-1.5 mb-4">
-                                        {[1, 2, 3, 4, 5].map((star) => (
-                                            <Star
-                                                key={star}
-                                                className={`w-4 h-4 ${star <= (hospital.rating || 0) ? 'text-yellow-400 fill-yellow-400' : 'text-slate-200 dark:text-white/20'}`}
-                                            />
-                                        ))}
-                                        <span className="text-xs text-slate-400 dark:text-slate-500 ml-1">{hospital.rating}</span>
-                                    </div>
+                                    {/* Rating Removed */}
 
                                     <div className="flex flex-wrap gap-2 mb-6">
                                         {hospital.types?.map((type, idx) => (
