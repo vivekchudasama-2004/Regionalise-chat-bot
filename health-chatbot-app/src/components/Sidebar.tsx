@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import NotificationBell from '@/components/ui/NotificationBell';
+
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -64,7 +64,7 @@ export default function Sidebar() {
                     <span className="font-bold text-slate-900 dark:text-white">{t('nav.health_ai')}</span>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <NotificationBell />
+
                     <button
                         onClick={() => setIsMobileOpen(true)}
                         className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
