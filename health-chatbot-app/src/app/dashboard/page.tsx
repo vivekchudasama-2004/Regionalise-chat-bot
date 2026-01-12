@@ -17,7 +17,7 @@ import Breadcrumb from '@/components/ui/Breadcrumb';
 // Configuration from other pages
 const CHAT_DB_ID = '693718fa0035792b67ac';
 const CHAT_COLLECTION_ID = 'ai_chats';
-const REPORT_DB_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'health-app-db';
+const REPORT_DB_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || '693718fa0035792b67ac';
 const REPORT_COLLECTION_ID = process.env.NEXT_PUBLIC_APPWRITE_COLLECTION_ID || 'reports';
 
 // Helper to format relative time
@@ -263,7 +263,9 @@ export default function DashboardPage() {
                         <div className="flex items-center gap-4">
 
                             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center text-white font-bold shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40 transition-all duration-300 hover:scale-105 cursor-pointer">
+                                <a href="/profile">
                                 {user?.displayName?.charAt(0) || 'U'}
+                                </a>
                             </div>
                         </div>
                     </div>
