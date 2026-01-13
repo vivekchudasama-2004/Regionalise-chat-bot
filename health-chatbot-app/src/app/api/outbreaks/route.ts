@@ -50,13 +50,13 @@ export async function GET(req: NextRequest) {
 
         if (type === 'deaths') {
             // D. State vs Total Deaths
-            // deaths is stored as text, need to cast to integer
+            // deaths is stored as text in some environments but integer in others.
+            // Simplified calculation since the column is confirmed to be integer here.
             const data = await sql`
                 SELECT 
                     state_ut as name, 
-                    SUM(CAST(NULLIF(regexp_replace(deaths, '[^0-9]', '', 'g'), '') AS INTEGER)) as count 
+                    SUM(deaths)::int as count 
                 FROM outbreaks 
-                WHERE deaths ~ '[0-9]'
                 GROUP BY state_ut 
                 ORDER BY count DESC
             `;
@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
             // Fetch paginated data
             const data = await sql`
                 ${query}
-                ORDER BY date_start DESC
+                ORDER BY state_ut ASC
                 LIMIT ${pageSize} OFFSET ${offset}
             `;
 
@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ states: states.map(s => s.state_ut) });
 
     } catch (error) {
-        console.error('Database error:', error);
-        return NextResponse.json({ error: 'Failed to fetch data' }, { status: 500 });
+        console.error('Database error details:', error);
+        return NextResponse.json({ error: 'Failed to fetch data', details: error instanceof Error ? error.message : String(error) }, { status: 500 });
     }
 }

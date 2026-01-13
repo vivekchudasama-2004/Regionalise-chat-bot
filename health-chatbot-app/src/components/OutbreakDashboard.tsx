@@ -56,14 +56,17 @@ export default function OutbreakDashboard() {
                 const dData = await deathsRes.json();
 
                 setStates(statesData.states || []);
-                setStateWiseData(sWiseData);
-                setDeathData(dData);
+                setStateWiseData(Array.isArray(sWiseData) ? sWiseData : []);
+                setDeathData(Array.isArray(dData) ? dData : []);
 
                 if (statesData.states?.length > 0 && !selectedState) {
                     setSelectedState(statesData.states[0]);
                 }
             } catch (error) {
                 console.error('Failed to fetch initial data:', error);
+                setStates([]);
+                setStateWiseData([]);
+                setDeathData([]);
             }
         };
         fetchInitialData();
@@ -80,10 +83,15 @@ export default function OutbreakDashboard() {
                     fetch(`/api/outbreaks?type=diseases&state=${encodeURIComponent(selectedState)}`)
                 ]);
 
-                setDistrictWiseData(await districtsRes.json());
-                setDiseaseWiseData(await diseasesRes.json());
+                const distData = await districtsRes.json();
+                const dissData = await diseasesRes.json();
+
+                setDistrictWiseData(Array.isArray(distData) ? distData : []);
+                setDiseaseWiseData(Array.isArray(dissData) ? dissData : []);
             } catch (error) {
                 console.error('Failed to fetch state data:', error);
+                setDistrictWiseData([]);
+                setDiseaseWiseData([]);
             }
         };
         fetchStateData();
@@ -108,6 +116,8 @@ export default function OutbreakDashboard() {
                 setTotalRecords(result.total || 0);
             } catch (error) {
                 console.error('Failed to fetch table data:', error);
+                setTableData([]);
+                setTotalRecords(0);
             } finally {
                 setLoading(false);
             }
