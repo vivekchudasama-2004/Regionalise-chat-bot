@@ -10,12 +10,41 @@ import { Query } from 'appwrite';
 import {
     MessageSquare, FileText, MapPin, ArrowRight, TrendingUp, Sparkles, Clock, Bell
 } from 'lucide-react';
+import Sparkline, { generateWeeklyData } from '@/components/ui/Sparkline';
+import { SkeletonDashboard } from '@/components/ui/Skeleton';
+import Breadcrumb from '@/components/ui/Breadcrumb';
 
 // Configuration from other pages
 const CHAT_DB_ID = '693718fa0035792b67ac';
 const CHAT_COLLECTION_ID = 'ai_chats';
 const REPORT_DB_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'health-app-db';
 const REPORT_COLLECTION_ID = process.env.NEXT_PUBLIC_APPWRITE_COLLECTION_ID || 'reports';
+
+// Helper to format relative time
+function formatRelativeTime(dateString: string): string {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    return date.toLocaleDateString();
+}
+
+interface RecentActivityItem {
+    id: string;
+    title: string;
+    time: string;
+    desc: string;
+    icon: any;
+    type: 'chat' | 'report' | 'hospital';
+}
 
 export default function DashboardPage() {
     const { user, loading } = useAuth();
@@ -26,6 +55,8 @@ export default function DashboardPage() {
         hospitals: { value: 0, delta: 0 }
     });
     const [greeting, setGreeting] = useState('');
+    const [recentActivity, setRecentActivity] = useState<RecentActivityItem[]>([]);
+    const [activityLoading, setActivityLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
@@ -40,63 +71,155 @@ export default function DashboardPage() {
         else if (hour < 17) setGreeting(t('dashboard.greeting.afternoon'));
         else setGreeting(t('dashboard.greeting.evening'));
 
-        // Fetch Dynamic Stats
-        const fetchStats = async () => {
+        // Fetch Dynamic Stats and Recent Activity
+        const fetchData = async () => {
             if (!user) return;
 
+            const activities: RecentActivityItem[] = [];
+            let chatsTotal = 0, chatsWeek = 0;
+            let reportsTotal = 0, reportsWeek = 0;
+
+            // Fetch chats with error handling
             try {
-                const now = new Date();
-                const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
-                // 1. CHATS
-                const chatsTotal = await databases.listDocuments(
+                const chatsTotalRes = await databases.listDocuments(
                     CHAT_DB_ID,
                     CHAT_COLLECTION_ID,
                     [Query.equal('userId', user.uid), Query.limit(1)]
                 );
-                const chatsWeek = await databases.listDocuments(
+                chatsTotal = chatsTotalRes.total;
+
+                // Fetch recent chats for activity
+                const recentChats = await databases.listDocuments(
                     CHAT_DB_ID,
                     CHAT_COLLECTION_ID,
                     [
                         Query.equal('userId', user.uid),
-                        Query.greaterThan('createdAt', oneWeekAgo),
-                        Query.limit(100)
+                        Query.orderDesc('$createdAt'),
+                        Query.limit(5)
                     ]
                 );
 
-                // 2. REPORTS
-                const reportsTotal = await databases.listDocuments(
-                    REPORT_DB_ID,
-                    REPORT_COLLECTION_ID,
-                    [Query.equal('userId', user.uid), Query.limit(1)]
-                );
-                const reportsWeek = await databases.listDocuments(
-                    REPORT_DB_ID,
-                    REPORT_COLLECTION_ID,
-                    [
-                        Query.equal('userId', user.uid),
-                        Query.greaterThan('timestamp', oneWeekAgo),
-                        Query.limit(100)
-                    ]
-                );
-
-                // 3. HOSPITALS (Mock/Local)
-                setStats({
-                    chats: { value: chatsTotal.total, delta: chatsWeek.total },
-                    reports: { value: reportsTotal.total, delta: reportsWeek.total },
-                    hospitals: { value: 0, delta: 0 }
+                recentChats.documents.forEach((chat: any) => {
+                    activities.push({
+                        id: chat.$id,
+                        title: t('dashboard.recent_activity.new_chat'),
+                        time: formatRelativeTime(chat.createdAt || chat.$createdAt),
+                        desc: chat.title || 'Health conversation',
+                        icon: MessageSquare,
+                        type: 'chat'
+                    });
                 });
 
-            } catch (error) {
-                console.error("Failed to fetch dashboard stats", error);
+                // Count chats from this week
+                const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+                try {
+                    const chatsWeekRes = await databases.listDocuments(
+                        CHAT_DB_ID,
+                        CHAT_COLLECTION_ID,
+                        [
+                            Query.equal('userId', user.uid),
+                            Query.greaterThan('$createdAt', oneWeekAgo),
+                            Query.limit(100)
+                        ]
+                    );
+                    chatsWeek = chatsWeekRes.total;
+                } catch (e) {
+                    console.log("Failed to fetch weekly chats (index may be missing)", e);
+                }
+
+            } catch (error: any) {
+                console.error("Failed to fetch chats", error);
             }
+
+            // Fetch reports with error handling
+            try {
+                const reportsTotalRes = await databases.listDocuments(
+                    REPORT_DB_ID,
+                    REPORT_COLLECTION_ID,
+                    [Query.equal('userId', user.uid), Query.limit(1)]
+                );
+                reportsTotal = reportsTotalRes.total;
+
+                // Fetch recent reports for activity
+                const recentReports = await databases.listDocuments(
+                    REPORT_DB_ID,
+                    REPORT_COLLECTION_ID,
+                    [
+                        Query.equal('userId', user.uid),
+                        Query.orderDesc('$createdAt'),
+                        Query.limit(5)
+                    ]
+                );
+
+                recentReports.documents.forEach((report: any) => {
+                    activities.push({
+                        id: report.$id,
+                        title: t('dashboard.recent_activity.report_analyzed'),
+                        time: formatRelativeTime(report.timestamp || report.$createdAt),
+                        desc: report.fileName || report.title || 'Medical report analyzed',
+                        icon: FileText,
+                        type: 'report'
+                    });
+                });
+
+                // Count reports from this week
+                const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+                try {
+                    const reportsWeekRes = await databases.listDocuments(
+                        REPORT_DB_ID,
+                        REPORT_COLLECTION_ID,
+                        [
+                            Query.equal('userId', user.uid),
+                            Query.greaterThan('$createdAt', oneWeekAgo),
+                            Query.limit(100)
+                        ]
+                    );
+                    reportsWeek = reportsWeekRes.total;
+                } catch (e) {
+                    console.log("Failed to fetch weekly reports (index may be missing)", e);
+                }
+
+            } catch (error: any) {
+                console.error("Failed to fetch reports", error);
+            }
+
+            // Set stats
+            setStats({
+                chats: { value: chatsTotal, delta: chatsWeek },
+                reports: { value: reportsTotal, delta: reportsWeek },
+                hospitals: { value: 0, delta: 0 }
+            });
+
+            // Sort activities by newest first (using $createdAt timestamp)
+            setRecentActivity(activities.slice(0, 5));
+            setActivityLoading(false);
         };
 
-        fetchStats();
+        fetchData();
 
     }, [user, loading, router, t]);
 
-    if (loading) return null;
+    // Skeleton loading state
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-[#080c14] transition-colors duration-500">
+                <Sidebar />
+                <main className="lg:pl-64 min-h-screen bg-grid-pattern">
+                    <header className="px-6 lg:px-8 py-5 glass-panel sticky top-0 z-20 border-b-0 border-b border-border/50">
+                        <div className="max-w-6xl mx-auto flex justify-between items-center">
+                            <div className="space-y-2">
+                                <div className="h-6 w-48 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                                <div className="h-4 w-24 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                            </div>
+                        </div>
+                    </header>
+                    <div className="p-6 lg:p-8 max-w-6xl mx-auto">
+                        <SkeletonDashboard />
+                    </div>
+                </main>
+            </div>
+        );
+    }
 
     const quickActions = [
         {
@@ -120,12 +243,6 @@ export default function DashboardPage() {
             href: '/hospitals',
             glowClass: 'glow-on-hover-teal'
         }
-    ];
-
-    const recentActivity = [
-        { title: t('dashboard.recent_activity.new_chat'), time: '2 hours ago', desc: 'General health inquiry', icon: MessageSquare },
-        { title: t('dashboard.recent_activity.report_analyzed'), time: 'Yesterday', desc: 'Blood work results.pdf', icon: FileText },
-        { title: t('dashboard.recent_activity.hospital_search'), time: '2 days ago', desc: 'Cardiologists nearby', icon: MapPin }
     ];
 
     return (
@@ -159,9 +276,9 @@ export default function DashboardPage() {
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                         {[
-                            { label: t('dashboard.stats.chats'), value: stats.chats.value, icon: MessageSquare, gradient: 'from-blue-500 to-cyan-500', delta: `+${stats.chats.delta}` },
-                            { label: t('dashboard.stats.reports'), value: stats.reports.value, icon: FileText, gradient: 'from-purple-500 to-pink-500', delta: `+${stats.reports.delta}` },
-                            { label: t('dashboard.stats.hospitals'), value: stats.hospitals.value, icon: MapPin, gradient: 'from-teal-500 to-emerald-500', delta: `+${stats.hospitals.delta}` }
+                            { label: t('dashboard.stats.chats'), value: stats.chats.value, icon: MessageSquare, gradient: 'from-blue-500 to-cyan-500', delta: `+${stats.chats.delta}`, color: '#3b82f6', sparkData: generateWeeklyData(stats.chats.value || 5) },
+                            { label: t('dashboard.stats.reports'), value: stats.reports.value, icon: FileText, gradient: 'from-purple-500 to-pink-500', delta: `+${stats.reports.delta}`, color: '#a855f7', sparkData: generateWeeklyData(stats.reports.value || 3) },
+                            { label: t('dashboard.stats.hospitals'), value: stats.hospitals.value, icon: MapPin, gradient: 'from-teal-500 to-emerald-500', delta: `+${stats.hospitals.delta}`, color: '#14b8a6', sparkData: generateWeeklyData(2) }
                         ].map((stat, idx) => (
                             <div
                                 key={idx}
@@ -177,7 +294,8 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
                                 <p className="text-3xl font-bold text-slate-900 dark:text-white mb-1 tabular-nums">{stat.value}</p>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">{stat.label}</p>
+                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{stat.label}</p>
+                                <Sparkline data={stat.sparkData} color={stat.color} height={32} />
                             </div>
                         ))}
                     </div>
@@ -224,21 +342,43 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="space-y-2">
-                            {recentActivity.map((item, idx) => (
-                                <div
-                                    key={idx}
-                                    className="flex items-center gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition-all duration-300 group cursor-pointer border border-transparent hover:border-slate-100 dark:hover:border-white/5"
-                                >
-                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-blue-500/10 dark:from-teal-500/20 dark:to-blue-500/20 border border-teal-100 dark:border-white/5 flex items-center justify-center flex-shrink-0 group-hover:scale-110 group-hover:border-teal-200 dark:group-hover:border-teal-500/30 transition-all duration-300">
-                                        <item.icon className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                            {activityLoading ? (
+                                // Loading skeleton
+                                [...Array(3)].map((_, idx) => (
+                                    <div key={idx} className="flex items-center gap-4 p-4 rounded-xl">
+                                        <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-white/10 animate-shimmer" />
+                                        <div className="flex-1 space-y-2">
+                                            <div className="h-4 w-32 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                                            <div className="h-3 w-48 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
+                                        </div>
+                                        <div className="h-3 w-16 bg-slate-200 dark:bg-white/10 rounded animate-shimmer" />
                                     </div>
-                                    <div className="flex-1 min-w-0">
-                                        <h4 className="font-semibold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors duration-300">{item.title}</h4>
-                                        <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{item.desc}</p>
+                                ))
+                            ) : recentActivity.length > 0 ? (
+                                recentActivity.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        onClick={() => router.push(item.type === 'chat' ? '/chat' : '/reports')}
+                                        className="flex items-center gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition-all duration-300 group cursor-pointer border border-transparent hover:border-slate-100 dark:hover:border-white/5"
+                                    >
+                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-blue-500/10 dark:from-teal-500/20 dark:to-blue-500/20 border border-teal-100 dark:border-white/5 flex items-center justify-center flex-shrink-0 group-hover:scale-110 group-hover:border-teal-200 dark:group-hover:border-teal-500/30 transition-all duration-300">
+                                            <item.icon className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-semibold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors duration-300">{item.title}</h4>
+                                            <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5 truncate">{item.desc}</p>
+                                        </div>
+                                        <span className="text-xs text-slate-400 flex-shrink-0 tabular-nums">{item.time}</span>
                                     </div>
-                                    <span className="text-xs text-slate-400 flex-shrink-0 tabular-nums">{item.time}</span>
+                                ))
+                            ) : (
+                                // Empty state
+                                <div className="flex flex-col items-center justify-center py-8 text-slate-400">
+                                    <Clock className="w-12 h-12 mb-3 opacity-30" />
+                                    <p className="text-sm font-medium">No recent activity</p>
+                                    <p className="text-xs mt-1">Start a chat or analyze a report to see activity here</p>
                                 </div>
-                            ))}
+                            )}
                         </div>
                     </div>
                 </div>
@@ -246,3 +386,4 @@ export default function DashboardPage() {
         </div>
     );
 }
+

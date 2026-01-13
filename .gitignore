@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+healtchatbot
 
 # Next.js
 .next/
@@ -45,3 +46,4 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+./__pycache__/

@@ -113,8 +113,8 @@ export default function OutbreakTable({
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                         {data.length > 0 ? (
-                            data.map((record) => (
-                                <tr key={record.unique_id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                            data.map((record, index) => (
+                                <tr key={`${index}-${record.unique_id}`} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                                     <td className="px-4 py-3 font-mono text-xs text-slate-500">{record.unique_id}</td>
                                     <td className="px-4 py-3 font-medium">{record.state_ut}</td>
                                     <td className="px-4 py-3">{record.district}</td>

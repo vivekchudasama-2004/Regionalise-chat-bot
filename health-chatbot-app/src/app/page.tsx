@@ -57,7 +57,7 @@ export default function LandingPage() {
               <div className="border-r border-slate-200 dark:border-slate-700 pr-4 mr-2 hidden sm:block">
                 <ThemeToggle compact={true} />
               </div>
-              <Link href="/login" className="hidden sm:block text-[15px] font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 transition-colors duration-300 px-2">
+              <Link href="/login" className="hidden sm:block text-[15px] font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 transition-colors duration-300 px-2 whitespace-nowrap">
                 Sign in
               </Link>
               <Link href="/signup" className="btn-primary text-sm py-2.5 px-6 shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40">
@@ -94,9 +94,9 @@ export default function LandingPage() {
 
           {/* CTA Buttons */}
           <div className="animate-fade-in-up animation-delay-300 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/chat" className="btn-primary flex items-center gap-2 group">
+            <Link href="/chat" className="btn-primary w-auto !px-4 flex items-center gap-2 group">
               Start Chatting
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
             <Link href="/reports" className="btn-secondary flex items-center gap-2">
               Analyze Report
@@ -210,7 +210,7 @@ export default function LandingPage() {
               <p className="text-slate-600 dark:text-slate-400 mb-8 text-lg max-w-xl mx-auto">
                 Join thousands of users who trust Health AI for their health-related questions.
               </p>
-              <Link href="/signup" className="btn-primary inline-flex items-center gap-2">
+              <Link href="/signup" className="btn-primary w-auto !px-4 inline-flex items-center gap-2">
                 Get Started Free
                 <ArrowRight className="w-5 h-5" />
               </Link>

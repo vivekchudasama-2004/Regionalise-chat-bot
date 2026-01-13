@@ -5,6 +5,11 @@ import tempfile
 import uuid
 import imageio_ffmpeg
 import subprocess
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+# Thread pool for async TTS
+_tts_executor = ThreadPoolExecutor(max_workers=3)
 
 def transcribe_audio(audio_path: str, lang_code="en-IN") -> str:
     """Transcribe audio file using Google Speech Recognition (Free)."""
@@ -132,3 +137,8 @@ def generate_speech(text: str, lang_code="en") -> str:
     except Exception as e:
         print(f"Error in generate_speech: {e}")
         raise e
+
+async def generate_speech_async(text: str, lang_code="en") -> str:
+    """Async version of generate_speech - runs TTS in thread pool for non-blocking."""
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(_tts_executor, generate_speech, text, lang_code)
