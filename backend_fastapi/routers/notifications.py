@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Body, status
+from fastapi import APIRouter, HTTPException, Body, status, BackgroundTasks
 from pydantic import BaseModel, EmailStr, field_validator
 from datetime import datetime, timedelta
 import os
@@ -7,16 +7,6 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
 router = APIRouter()
-
-# SMTP Configuration
-SMTP_HOST = "smtp.gmail.com"
-SMTP_PORT = 465  # 465 for SSL, 587 for TLS
-SMTP_USER = os.getenv("SMTP_USER")  # Your email address
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")  # App-specific password
-
-if not SMTP_USER or not SMTP_PASSWORD:
-    print("WARNING: SMTP_USER or SMTP_PASSWORD is not set. Email notifications will fail.")
-
 
 # Pydantic Models (Serializers)
 class LoginNotificationSerializer(BaseModel):
@@ -76,63 +66,11 @@ class APIResponse:
         )
 
 
-def send_email_via_smtp(to_email: str, subject: str, content: str) -> dict:
-    """
-    Send an email using smtplib with SMTP_SSL.
-    
-    Args:
-        to_email: Recipient email address
-        subject: Email subject
-        content: Email body content
-    
-    Returns:
-        dict: Success response with message details
-    
-    Raises:
-        Exception: If email sending fails
-    """
-    if not SMTP_USER or not SMTP_PASSWORD:
-        raise Exception("SMTP credentials not configured")
-    
-    # Create message
-    message = MIMEMultipart("alternative")
-    message["Subject"] = subject
-    message["From"] = f"Health Assistant Team <{SMTP_USER}>"
-    message["To"] = to_email
-    
-    # Add plain text content
-    text_part = MIMEText(content, "plain", "utf-8")
-    message.attach(text_part)
-    
-    try:
-        # Use SMTP_SSL for port 465 (SSL/TLS)
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT) as server:
-                server.login(SMTP_USER, SMTP_PASSWORD)
-                server.send_message(message)
-        # Use STARTTLS for port 587
-        else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
-                server.starttls()
-                server.login(SMTP_USER, SMTP_PASSWORD)
-                server.send_message(message)
-        
-        # Generate a pseudo message ID for consistency with original response format
-        import uuid
-        message_id = str(uuid.uuid4())
-        
-        return {"$id": message_id}
-    
-    except smtplib.SMTPAuthenticationError as e:
-        raise Exception(f"SMTP Authentication failed: {str(e)}")
-    except smtplib.SMTPException as e:
-        raise Exception(f"SMTP error occurred: {str(e)}")
-    except Exception as e:
-        raise Exception(f"Failed to send email: {str(e)}")
+from services.email_service import send_email_via_smtp
 
 
 @router.post("/login")
-async def notify_login(payload: dict = Body(...)):
+async def notify_login(background_tasks: BackgroundTasks, payload: dict = Body(...)):
     """
     Send a login notification email to the user.
     """
@@ -165,24 +103,20 @@ async def notify_login(payload: dict = Body(...)):
     content = f"Hello {name},\n\nWe noticed a new login to your Health Assistant account.\n\nDate: {timestamp}\n\nIf this was you, you can ignore this email.\n\nBest regards,\nHealth Assistant Team"
     
     try:
-        # Send email using smtplib
-        result = send_email_via_smtp(
-            to_email=email,
-            subject=subject,
-            content=content
-        )
+        # Send email using background task
+        background_tasks.add_task(send_email_via_smtp, email, subject, content)
         
         return APIResponse.get_success_response(
             return_code=APIResponse.Codes.EMAIL_SEND_SUCCESS,
-            data={"messageId": result['$id']},
+            data={"message": "Email queued"},
             status_code=status.HTTP_200_OK
         )
         
     except Exception as e:
-        # If email sending fails
-        print(f"Failed to send email: {e}")
+        # If queueing fails (unlikely)
+        print(f"Failed to queue email: {e}")
         return APIResponse.get_error_response(
             return_code=APIResponse.Codes.EMAIL_SEND_FAILED,
-            message=f"Failed to send email: {str(e)}",
+            message=f"Failed to queue email: {str(e)}",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
