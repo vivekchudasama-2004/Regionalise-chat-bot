@@ -14,30 +14,11 @@ import json # New
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
-# Initialize Appwrite Client
-client = Client()
-
-APPWRITE_PROJECT_ID = os.getenv("NEXT_PUBLIC_APPWRITE_PROJECT_ID", "69370a87002fd794bb2c")
-APPWRITE_API_KEY = os.getenv("APPWRITE_API_KEY")
-APPWRITE_ENDPOINT = os.getenv("NEXT_PUBLIC_APPWRITE_ENDPOINT", "https://nyc.cloud.appwrite.io/v1")
-
-# DB Constants (Should match frontend)
-CHAT_DB_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
-CHAT_COLLECTION_ID = 'ai_chats'
-REGIONAL_CHAT_COLLECTION_ID = 'regional_chats_'
-REPORT_DB_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
-REPORT_COLLECTION_ID = os.getenv("NEXT_PUBLIC_APPWRITE_COLLECTION_ID", "reports")
-
-
-if not APPWRITE_API_KEY:
-    print("WARNING: APPWRITE_API_KEY is not set. Admin endpoints will fail.")
-
-client.set_endpoint(APPWRITE_ENDPOINT)
-client.set_project(APPWRITE_PROJECT_ID)
-client.set_key(APPWRITE_API_KEY)
-
-users_service = Users(client)
-databases = Databases(client)
+from services.appwrite_client import (
+    client, users_service, databases,
+    CHAT_DB_ID, CHAT_COLLECTION_ID, REGIONAL_CHAT_COLLECTION_ID,
+    REPORT_DB_ID, REPORT_COLLECTION_ID
+)
 
 # Pydantic Models
 from pydantic import BaseModel
@@ -49,7 +30,7 @@ class UserCreateRequest(BaseModel):
     role: str = "user"
 
 @router.get("/stats")
-async def get_admin_stats():
+def get_admin_stats():
     """
     Fetch total counts for Users, Chats (AI + Regional), and Reports.
     """
@@ -95,32 +76,38 @@ async def get_admin_stats():
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/activity")
-async def get_recent_activity():
+def get_recent_activity(limit: int = 10):
     """
     Fetch recent activity from all collections.
     """
     try:
         activity = []
+        
+        # Calculate per-collection limit to ensure we have enough candidates
+        # Fetching a bit more than needed to ensure correct sort order after merge
+        # e.g. if limit=10, fetch 10 from each to be safe, or just limit/2 if we assume distribution
+        # Let's just fetch 'limit' from each to be safe and simple
+        fetch_limit = limit
 
         # Get recent AI chats
         ai_chats = databases.list_documents(
             database_id=CHAT_DB_ID,
             collection_id=CHAT_COLLECTION_ID,
-            queries=[AppwriteQuery.order_desc('createdAt'), AppwriteQuery.limit(5)]
+            queries=[AppwriteQuery.order_desc('createdAt'), AppwriteQuery.limit(fetch_limit)]
         )
 
         # Get recent Regional chats
         regional_chats = databases.list_documents(
             database_id=CHAT_DB_ID,
             collection_id=REGIONAL_CHAT_COLLECTION_ID,
-            queries=[AppwriteQuery.order_desc('createdAt'), AppwriteQuery.limit(5)]
+            queries=[AppwriteQuery.order_desc('createdAt'), AppwriteQuery.limit(fetch_limit)]
         )
         
         # Get recent reports
         reports = databases.list_documents(
             database_id=REPORT_DB_ID,
             collection_id=REPORT_COLLECTION_ID,
-            queries=[AppwriteQuery.order_desc('timestamp'), AppwriteQuery.limit(5)]
+            queries=[AppwriteQuery.order_desc('timestamp'), AppwriteQuery.limit(fetch_limit)]
         )
         
         # Process AI Chats
@@ -151,7 +138,7 @@ async def get_recent_activity():
                 "id": doc['$id'],
                 "type": "report",
                 "action": "Report Analyzed",
-                "user": "User",
+                "user": "User", 
                 "timestamp": doc['timestamp'],
                 "details": doc.get('title', 'Medical Report')
             })
@@ -159,14 +146,14 @@ async def get_recent_activity():
         # Sort combined list by timestamp desc
         activity.sort(key=lambda x: x['timestamp'], reverse=True)
         
-        return activity[:10] # Return top 10
+        return activity[:limit]
 
     except Exception as e:
         print(f"Admin Activity Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/users/growth")
-async def get_user_growth():
+def get_user_growth():
     """
     Get user registration growth over last 7 days.
     """
@@ -210,7 +197,7 @@ async def get_user_growth():
          raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/users")
-async def get_all_users(limit: int = 10, offset: int = 0):
+def get_all_users(limit: int = 10, offset: int = 0):
     """
     Get paginated list of users.
     """
@@ -243,7 +230,7 @@ async def get_all_users(limit: int = 10, offset: int = 0):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/users")
-async def create_user(user: UserCreateRequest):
+def create_user(user: UserCreateRequest):
     """
     Create a new user (Admin specific).
     """
@@ -274,7 +261,7 @@ class RoleUpdateRequest(BaseModel):
     role: str
 
 @router.put("/users/{user_id}/role")
-async def update_user_role(user_id: str, request: RoleUpdateRequest):
+def update_user_role(user_id: str, request: RoleUpdateRequest):
     """
     Update a user's role (Admin specific).
     """
@@ -292,40 +279,73 @@ async def update_user_role(user_id: str, request: RoleUpdateRequest):
         
     except Exception as e:
         print(f"Update User Role Error: {e}")
+
+@router.delete("/users/{user_id}")
+def delete_user(user_id: str):
+    """
+    Delete a user and their associated data (Admin specific).
+    """
+    try:
+        # 1. Delete from Appwrite Auth
+        users_service.delete(user_id)
+        
+        # 2. Cleanup associated data (Optional but recommended for hygiene)
+        # Delete user's chats
+        try:
+             # This is a potentially heavy operation if user has many chats. 
+             # For now, we'll just delete recent ones or rely on a separate cleanup job.
+             # Or we can iterate if we really want to be thorough.
+             # Ideally, Appwrite updated to support cascade deletes or we use cloud functions.
+             # Here we will attempt to delete up to 100 recent chats to clear most data.
+             chats = databases.list_documents(CHAT_DB_ID, CHAT_COLLECTION_ID, [AppwriteQuery.equal('userId', user_id), AppwriteQuery.limit(100)])
+             for doc in chats['documents']:
+                 databases.delete_document(CHAT_DB_ID, CHAT_COLLECTION_ID, doc['$id'])
+                 
+             reports = databases.list_documents(REPORT_DB_ID, REPORT_COLLECTION_ID, [AppwriteQuery.equal('userId', user_id), AppwriteQuery.limit(100)])
+             for doc in reports['documents']:
+                 databases.delete_document(REPORT_DB_ID, REPORT_COLLECTION_ID, doc['$id'])
+        except Exception as cleanup_error:
+            print(f"Cleanup Error for user {user_id}: {cleanup_error}")
+            # Don't fail the request if cleanup fails, as primary user deletion succeeded
+            
+        return {"success": True, "message": f"User {user_id} deleted successfully"}
+        
+    except Exception as e:
+        print(f"Delete User Error: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
 # --- Analytics Endpoints ---
 
 @router.get("/analytics/usage")
-async def get_analytics_usage():
+def get_analytics_usage():
     """
     Get usage breakdown for Charts.
     """
     try:
         # AI Chats
         try:
-            ai_chats = databases.list_documents(CHAT_DB_ID, CHAT_COLLECTION_ID, [AppwriteQuery.limit(0)])
+            ai_chats = databases.list_documents(CHAT_DB_ID, CHAT_COLLECTION_ID, [AppwriteQuery.limit(1)])
             ai_val = ai_chats['total']
         except:
              ai_val = 0
         
         # Regional Chats
         try:
-            regional_chats = databases.list_documents(CHAT_DB_ID, REGIONAL_CHAT_COLLECTION_ID, [AppwriteQuery.limit(0)])
+            regional_chats = databases.list_documents(CHAT_DB_ID, REGIONAL_CHAT_COLLECTION_ID, [AppwriteQuery.limit(1)])
             reg_val = regional_chats['total']
         except:
             reg_val = 0
         
         # Reports
         try:
-            reports = databases.list_documents(REPORT_DB_ID, REPORT_COLLECTION_ID, [AppwriteQuery.limit(0)])
+            reports = databases.list_documents(REPORT_DB_ID, REPORT_COLLECTION_ID, [AppwriteQuery.limit(1)])
             rep_val = reports['total']
         except:
             rep_val = 0
         
         # Search Logs
         try:
-            search_logs = databases.list_documents(CHAT_DB_ID, 'search_logs', [AppwriteQuery.limit(0)])
+            search_logs = databases.list_documents(CHAT_DB_ID, 'search_logs', [AppwriteQuery.limit(1)])
             search_count = search_logs['total']
         except:
             search_count = 0
@@ -356,7 +376,7 @@ async def get_analytics_usage():
         ]
 
 @router.get("/analytics/keywords")
-async def get_analytics_keywords():
+def get_analytics_keywords():
     """
     Aggregate top keywords from Searches and Chat Titles.
     """
@@ -428,7 +448,7 @@ async def get_analytics_keywords():
         ]
 
 @router.get("/analytics/users")
-async def get_analytics_users_detailed(limit: int = 20):
+def get_analytics_users_detailed(limit: int = 20):
     """
     Get detailed user list with activity counts.
     """
@@ -443,14 +463,6 @@ async def get_analytics_users_detailed(limit: int = 20):
             reports = 0
             searches = 0
             
-            try:
-                # Need permission to list user's documents. If admin, should be fine.
-                # If fail, use 0.
-                pass 
-                # Optimization: Don't fetch individual counts for list to save API calls
-                # Just mock or leave as 0 for now unless we aggregate.
-            except:
-                pass
             
             # Count Chats
             try:
@@ -507,7 +519,7 @@ async def get_analytics_users_detailed(limit: int = 20):
 # --- Advanced Analytics Endpoints ---
 
 @router.get("/analytics/heatmap")
-async def get_analytics_heatmap():
+def get_analytics_heatmap():
     """
     Get Heatmap data (lat, lng, intensity) from search_logs.
     """
@@ -536,26 +548,30 @@ async def get_analytics_heatmap():
         return []
 
 # Initialize LLM for Insights (Reusing Lightning AI config from chat.py)
-llm = ChatOpenAI(
-    openai_api_base="https://lightning.ai/api/v1",
-    api_key=os.getenv("LIGHTNING_API_KEY"),
-    model_name="lightning-ai/llama-3.3-70b",
-    temperature=0.3
-)
-
 @router.get("/analytics/insights")
-async def get_analytics_insights():
+def get_analytics_insights():
     """
     Generate AI Daily Briefing based on stats.
     """
     try:
+        # Initialize LLM here to ensure we catch env errors handles missing keys gracefully
+        api_key = os.getenv("LIGHTNING_API_KEY")
+        if not api_key:
+            return {"content": " AI Insights unavailable: API Key missing."}
+
+        llm = ChatOpenAI(
+            openai_api_base="https://lightning.ai/api/v1",
+            api_key=api_key,
+            model_name="lightning-ai/llama-3.3-70b",
+            temperature=0.3
+        )
+
         # 1. Gather Data
-        ai_chats = databases.list_documents(CHAT_DB_ID, CHAT_COLLECTION_ID, [AppwriteQuery.limit(0)])
-        search_logs = databases.list_documents(CHAT_DB_ID, 'search_logs', [AppwriteQuery.limit(0)])
-        users = users_service.list(queries=[AppwriteQuery.limit(0)])
+        ai_chats = databases.list_documents(CHAT_DB_ID, CHAT_COLLECTION_ID, [AppwriteQuery.limit(1)])
+        search_logs = databases.list_documents(CHAT_DB_ID, 'search_logs', [AppwriteQuery.limit(1)])
+        users = users_service.list(queries=[AppwriteQuery.limit(1)])
         
         # Get trending keywords
-        # (Simplified reuse of keyword logic - ideally refactor to shared function)
         keywords = []
         try:
              searches = databases.list_documents(CHAT_DB_ID, 'search_logs', [AppwriteQuery.limit(50), AppwriteQuery.order_desc('timestamp')])
@@ -585,10 +601,10 @@ async def get_analytics_insights():
 
     except Exception as e:
         print(f"Insights Error: {e}")
-        return {"content": "Unable to generate AI insights at this moment."}
+        return {"content": f"Unable to generate AI insights: {str(e)}"}
 
 @router.get("/analytics/effectiveness")
-async def get_analytics_effectiveness():
+def get_analytics_effectiveness():
     """
     Calculate Bot Effectiveness Score based on recent chats.
     """
