@@ -264,7 +264,7 @@ export default function DashboardPage() {
 
                             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center text-white font-bold shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40 transition-all duration-300 hover:scale-105 cursor-pointer">
                                 <a href="/profile">
-                                {user?.displayName?.charAt(0) || 'U'}
+                                    {user?.displayName?.charAt(0) || 'U'}
                                 </a>
                             </div>
                         </div>
@@ -335,7 +335,10 @@ export default function DashboardPage() {
                                 <Clock className="w-5 h-5 text-slate-400" />
                                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t('dashboard.recent_activity.title')}</h2>
                             </div>
-                            <button className="text-sm text-teal-600 dark:text-teal-400 font-medium hover:text-teal-700 dark:hover:text-teal-300 transition-colors duration-300">
+                            <button
+                                onClick={() => router.push('/activity')}
+                                className="text-sm text-teal-600 dark:text-teal-400 font-medium hover:text-teal-700 dark:hover:text-teal-300 transition-colors duration-300"
+                            >
                                 {t('dashboard.recent_activity.view_all')}
                             </button>
                         </div>
