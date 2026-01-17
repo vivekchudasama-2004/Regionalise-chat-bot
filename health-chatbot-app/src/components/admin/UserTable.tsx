@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronLeft, ChevronRight, MoreVertical, Shield, Ban, CheckCircle, Plus, X, Loader2 } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, MoreVertical, Shield, Ban, CheckCircle, Plus, X, Loader2, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface User {
@@ -135,6 +135,33 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
         } catch (error: any) {
             console.error('Update Role Error:', error);
             alert(`Failed to update user role: ${error.message}`);
+        } finally {
+            setUpdating(null);
+        }
+    };
+
+    const handleDeleteUser = async (userId: string, userName: string) => {
+        if (!confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) return;
+
+        setUpdating(userId);
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+            const res = await fetch(`${apiUrl}/admin/users/${userId}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.detail || 'Failed to delete user');
+            }
+
+            // Remove from local state
+            setUsers(prev => prev.filter(u => u.uid !== userId));
+            setTotalUsers(prev => prev - 1);
+            setOpenMenuId(null);
+        } catch (error: any) {
+            console.error('Delete User Error:', error);
+            alert(`Failed to delete user: ${error.message}`);
         } finally {
             setUpdating(null);
         }
@@ -348,6 +375,14 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                                                         >
                                                             <div className="w-4 h-4" />
                                                             Revoke Admin
+                                                        </button>
+                                                        <div className="h-px bg-white/10 my-1" />
+                                                        <button
+                                                            onClick={() => handleDeleteUser(u.uid, u.displayName)}
+                                                            className="w-full text-left px-3 py-2 rounded-lg text-sm text-red-400 hover:bg-red-500/10 transition-colors flex items-center gap-2"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                            Delete User
                                                         </button>
                                                     </div>
                                                 </div>
