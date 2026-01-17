@@ -12,10 +12,11 @@ import {
     Menu,
     Shield,
     ChevronRight,
+    MessageSquare,
     BarChart3,
     Activity,
     Search,
-    PieChart,
+    PieChart as PieChartIcon,
     Map as MapIcon,
     Sparkles,
     Zap,
@@ -27,7 +28,8 @@ import {
     UploadCloud,
     Trash2,
     MoreVertical,
-    File as FileIcon
+    File as FileIcon,
+    TrendingUp
 } from 'lucide-react';
 import {
     BarChart,
@@ -39,6 +41,7 @@ import {
     ResponsiveContainer,
     AreaChart,
     Area,
+    PieChart,
     Pie,
     Cell,
     Legend
@@ -79,7 +82,7 @@ export default function AdminDashboard() {
     const { user, loading, logout, isAdmin } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
-    const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'analytics' | 'documents'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'analytics' | 'documents' | 'activity'>('overview');
 
     // Real Data States
     const [stats, setStats] = useState<DashboardStats>({
@@ -130,7 +133,7 @@ export default function AdminDashboard() {
         try {
             const [statsRes, activityRes, growthRes, usageRes, keywordsRes, usersRes, heatmapRes, insightsRes, effectRes] = await Promise.all([
                 fetch(`${apiUrl}/admin/stats`),
-                fetch(`${apiUrl}/admin/activity`),
+                fetch(`${apiUrl}/admin/activity?limit=50`),
                 fetch(`${apiUrl}/admin/users/growth`),
                 fetch(`${apiUrl}/admin/analytics/usage`),
                 fetch(`${apiUrl}/admin/analytics/keywords`),
@@ -250,6 +253,7 @@ export default function AdminDashboard() {
                             { id: 'users', icon: Users, label: t('admin.sidebar.users') },
                             { id: 'analytics', icon: BarChart3, label: t('admin.sidebar.analytics') },
                             { id: 'documents', icon: FileText, label: t('admin.sidebar.documents') },
+                            { id: 'activity', icon: Activity, label: 'System Activity' },
                         ].map((item) => (
                             <button
                                 key={item.id}
@@ -370,7 +374,7 @@ export default function AdminDashboard() {
                                 <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden lg:col-span-2">
                                     <div className="p-6 border-b border-white/5 flex items-center justify-between">
                                         <h3 className="text-lg font-bold text-white">{t('admin.overview.activity.title')}</h3>
-                                        <button className="text-sm text-indigo-400 font-medium hover:text-indigo-300">{t('admin.overview.activity.view_all')}</button>
+                                        <button onClick={() => setActiveTab('activity')} className="text-sm text-indigo-400 font-medium hover:text-indigo-300">{t('admin.overview.activity.view_all')}</button>
                                     </div>
                                     <div className="divide-y divide-white/5">
                                         {dashboardLoading ? (
@@ -378,7 +382,7 @@ export default function AdminDashboard() {
                                         ) : activityLog.length === 0 ? (
                                             <div className="p-8 text-center text-neutral-500">No recent activity</div>
                                         ) : (
-                                            activityLog.map((log) => (
+                                            activityLog.slice(0, 5).map((log) => (
                                                 <div key={log.id} className="p-5 flex items-center justify-between hover:bg-white/5 transition-colors group">
                                                     <div className="flex items-center gap-4">
                                                         <div className={`w-2 rounded-full h-2 ${log.type === 'chat' ? 'bg-blue-500 shadow-blue-500/50' :
@@ -439,22 +443,93 @@ export default function AdminDashboard() {
 
                     {activeTab === 'analytics' && (
                         <div className="space-y-6 animate-fade-in-up">
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Feature Usage Chart */}
-                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                            {/* Analytics Header / Summary Cards */}
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
+                                    <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                        <Users className="w-16 h-16 text-indigo-500" />
+                                    </div>
+                                    <p className="text-sm text-neutral-400 font-medium">Total Users</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalUsers.toLocaleString()}</p>
+                                    <div className="mt-2 flex items-center text-xs text-emerald-400 bg-emerald-500/10 w-fit px-2 py-1 rounded-lg">
+                                        <TrendingUp className="w-3 h-3 mr-1" />
+                                        <span>+12% vs last week</span>
+                                    </div>
+                                </div>
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
+                                    <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                        <MessageSquare className="w-16 h-16 text-blue-500" />
+                                    </div>
+                                    <p className="text-sm text-neutral-400 font-medium">Total Chats</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalChats.toLocaleString()}</p>
+                                    <div className="mt-2 flex items-center text-xs text-blue-400 bg-blue-500/10 w-fit px-2 py-1 rounded-lg">
+                                        <Activity className="w-3 h-3 mr-1" />
+                                        <span>Active Now</span>
+                                    </div>
+                                </div>
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
+                                    <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                        <Search className="w-16 h-16 text-amber-500" />
+                                    </div>
+                                    <p className="text-sm text-neutral-400 font-medium">Total Searches</p>
+                                    <p className="text-3xl font-bold text-white mt-2">
+                                        {featureUsage.find(f => f.name === 'Hospital Search')?.value || 0}
+                                    </p>
+                                </div>
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
+                                    <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                        <FileText className="w-16 h-16 text-pink-500" />
+                                    </div>
+                                    <p className="text-sm text-neutral-400 font-medium">Reports Analyzed</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalReports.toLocaleString()}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                {/* Growth Chart (Main) */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 lg:col-span-2">
                                     <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                                        <PieChart className="w-5 h-5 text-indigo-400" />
-                                        {t('admin.analytics.feature_usage')}
+                                        <Activity className="w-5 h-5 text-indigo-400" />
+                                        Platform Growth (Last 7 Days)
                                     </h3>
-                                    <div className="h-80">
+                                    <div className="h-[350px]">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <AreaChart data={userGrowth}>
+                                                <defs>
+                                                    <linearGradient id="colorGrowth" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                                    </linearGradient>
+                                                </defs>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
+                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
+                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
+                                                <Tooltip
+                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
+                                                    itemStyle={{ color: '#e5e5e5' }}
+                                                />
+                                                <Area type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorGrowth)" />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </div>
+
+                                {/* Feature Usage (Side) */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                                    <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                                        <PieChartIcon className="w-5 h-5 text-pink-400" />
+                                        Feature Distribution
+                                    </h3>
+                                    <p className="text-xs text-neutral-500 mb-6">Usage breakdown by category</p>
+                                    <div className="h-[300px]">
                                         <ResponsiveContainer width="100%" height="100%">
                                             <PieChart>
                                                 <Pie
                                                     data={featureUsage}
                                                     cx="50%"
                                                     cy="50%"
-                                                    innerRadius={80}
-                                                    outerRadius={110}
+                                                    innerRadius={60}
+                                                    outerRadius={100}
                                                     paddingAngle={5}
                                                     dataKey="value"
                                                     stroke="none"
@@ -467,95 +542,90 @@ export default function AdminDashboard() {
                                                     contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
                                                     itemStyle={{ color: '#e5e5e5' }}
                                                 />
-                                                <Legend iconType="circle" />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                </div>
-
-                                {/* Top Keywords Chart (Existing) */}
-                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 flex-1">
-                                    <h3 className="text-lg font-bold text-white mb-6">{t('admin.analytics.top_keywords')}</h3>
-                                    <div className="h-80">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <BarChart data={keywordStats} barSize={40}>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
-                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <Tooltip
-                                                    cursor={{ fill: '#262626' }}
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                    itemStyle={{ color: '#e5e5e5' }}
+                                                <Legend
+                                                    verticalAlign="bottom"
+                                                    height={36}
+                                                    iconType="circle"
+                                                    wrapperStyle={{ fontSize: '12px', color: '#a3a3a3' }}
                                                 />
-                                                <Bar dataKey="value" fill="#34d399" radius={[6, 6, 0, 0]} />
-                                            </BarChart>
+                                            </PieChart>
                                         </ResponsiveContainer>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Detailed User Analysis Table */}
-                            <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
-                                <div className="p-6 border-b border-white/5">
-                                    <h3 className="text-lg font-bold text-white">Detailed User Analysis</h3>
+                            {/* Keywords & User Analysis Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Top Keywords Bar Chart */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5">
+                                    <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                                        <Search className="w-5 h-5 text-teal-400" />
+                                        Top Search Keywords
+                                    </h3>
+                                    <div className="h-[300px]">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={keywordStats} layout="vertical" margin={{ left: 20 }}>
+                                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#262626" />
+                                                <XAxis type="number" hide />
+                                                <YAxis
+                                                    dataKey="name"
+                                                    type="category"
+                                                    axisLine={false}
+                                                    tickLine={false}
+                                                    width={100}
+                                                    tick={{ fill: '#a3a3a3', fontSize: 12 }}
+                                                />
+                                                <Tooltip
+                                                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
+                                                />
+                                                <Bar dataKey="value" fill="#2dd4bf" radius={[0, 4, 4, 0]} barSize={20} />
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    </div>
                                 </div>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left">
-                                        <thead className="bg-white/5 border-b border-white/5">
-                                            <tr>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">User</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Joined</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Messages</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Reports</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider">Searches</th>
-                                                <th className="px-6 py-4 text-xs font-bold text-neutral-400 uppercase tracking-wider text-right">Activity Score</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-white/5">
-                                            {detailedUsers.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan={6} className="px-6 py-8 text-center text-neutral-600">No user activity found</td>
-                                                </tr>
-                                            ) : (
-                                                detailedUsers.map((u: any) => (
-                                                    <tr key={u.id} className="hover:bg-white/5 transition-colors">
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
-                                                                    {u.name?.charAt(0) || 'U'}
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-sm font-semibold text-white">{u.name}</p>
-                                                                    <p className="text-xs text-neutral-500">{u.email}</p>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-sm text-neutral-400">
-                                                            {new Date(u.joined).toLocaleDateString()}
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <span className="px-2 py-1 rounded-md bg-blue-500/10 text-blue-400 text-xs font-bold">{u.chats}</span>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <span className="px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 text-xs font-bold">{u.reports}</span>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <span className="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-bold">{u.searches}</span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right transform">
-                                                            {/* Simple score: Chats + Reports*5 + Searches */}
-                                                            <div className="flex items-center justify-end gap-2">
-                                                                <span className="font-mono text-sm font-bold text-white">
-                                                                    {u.chats + (u.reports * 5) + u.searches}
-                                                                </span>
-                                                                <Activity className="w-4 h-4 text-neutral-600" />
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
+
+                                {/* User Engagement Table (Mini) */}
+                                <div className="glass-card-dark p-6 rounded-2xl border border-white/5 flex flex-col">
+                                    <div className="flex items-center justify-between mb-6">
+                                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                                            <Users className="w-5 h-5 text-blue-400" />
+                                            Top Active Users
+                                        </h3>
+                                        <button
+                                            onClick={() => setActiveTab('users')}
+                                            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                                        >
+                                            View All
+                                        </button>
+                                    </div>
+                                    <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 max-h-[300px]">
+                                        <div className="space-y-3">
+                                            {detailedUsers.slice(0, 5).map((u, i) => (
+                                                <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white">
+                                                            {u.name?.[0] || 'U'}
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm font-semibold text-white">{u.name}</p>
+                                                            <p className="text-[10px] text-neutral-500">{u.email}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <div className="flex items-center gap-1 justify-end text-emerald-400 text-xs font-bold">
+                                                            <Activity className="w-3 h-3" />
+                                                            {u.chats + (u.reports * 5) + u.searches}
+                                                        </div>
+                                                        <p className="text-[10px] text-neutral-600">Score</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                            {detailedUsers.length === 0 && (
+                                                <div className="text-center text-neutral-500 text-sm py-4">No data available</div>
                                             )}
-                                        </tbody>
-                                    </table>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -672,6 +742,49 @@ export default function AdminDashboard() {
                                             )}
                                         </tbody>
                                     </table>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'activity' && (
+                        <div className="space-y-6 animate-fade-in-up">
+                            <div className="glass-card-dark rounded-2xl border border-white/5 overflow-hidden">
+                                <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                                    <h3 className="text-lg font-bold text-white">Full System Activity</h3>
+                                </div>
+                                <div className="divide-y divide-white/5">
+                                    {dashboardLoading ? (
+                                        <div className="p-8 text-center text-neutral-500">Loading activity...</div>
+                                    ) : activityLog.length === 0 ? (
+                                        <div className="p-8 text-center text-neutral-500">No activity found</div>
+                                    ) : (
+                                        activityLog.map((log) => (
+                                            <div key={log.id} className="p-5 flex items-center justify-between hover:bg-white/5 transition-colors group">
+                                                <div className="flex items-center gap-4">
+                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${log.type === 'chat' ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'}`}>
+                                                        {log.type === 'chat' ? <MessageSquare className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">{log.action}</p>
+                                                        <p className="text-xs text-neutral-500">{log.details}</p>
+                                                        <div className="flex items-center gap-2 mt-1">
+                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/5 text-neutral-400 uppercase tracking-wider">{log.type}</span>
+                                                            <span className="text-[10px] text-neutral-600">User: {log.user || 'Unknown'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="text-right">
+                                                    <span className="text-xs font-medium text-neutral-400 font-mono block">
+                                                        {new Date(log.timestamp).toLocaleTimeString()}
+                                                    </span>
+                                                    <span className="text-[10px] text-neutral-600 font-mono block">
+                                                        {new Date(log.timestamp).toLocaleDateString()}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>
