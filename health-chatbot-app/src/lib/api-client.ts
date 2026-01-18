@@ -112,6 +112,20 @@ class ApiClient {
             return { success: false };
         }
     }
+    // OTP Endpoints
+    async sendOtp(email: string, name: string) {
+        return this.request('/auth/send-otp', {
+            method: 'POST',
+            body: JSON.stringify({ email, name })
+        });
+    }
+
+    async verifyOtp(email: string, otp: string) {
+        return this.request('/auth/verify-otp', {
+            method: 'POST',
+            body: JSON.stringify({ email, otp })
+        });
+    }
 }
 
 export const apiClient = new ApiClient();
