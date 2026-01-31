@@ -1,7 +1,7 @@
 const { Client, Databases, Permission, Role, Storage, ID } = require('node-appwrite');
 
 const client = new Client()
-    .setEndpoint('https://nyc.cloud.appwrite.io/v1')
+    .setEndpoint('https://cloud.appwrite.io/v1')
     .setProject('69370a87002fd794bb2c'); // Project ID
 
 const databases = new Databases(client);
