@@ -8,7 +8,7 @@ client = Client()
 
 APPWRITE_PROJECT_ID = os.getenv("NEXT_PUBLIC_APPWRITE_PROJECT_ID", "69370a87002fd794bb2c")
 APPWRITE_API_KEY = os.getenv("APPWRITE_API_KEY")
-APPWRITE_ENDPOINT = os.getenv("NEXT_PUBLIC_APPWRITE_ENDPOINT", "https://nyc.cloud.appwrite.io/v1")
+APPWRITE_ENDPOINT = os.getenv("NEXT_PUBLIC_APPWRITE_ENDPOINT", "https://cloud.appwrite.io/v1")
 
 if not APPWRITE_API_KEY:
     print("WARNING: APPWRITE_API_KEY is not set. Appwrite operations will fail.")
