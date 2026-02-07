@@ -2,7 +2,7 @@ import { Client, Account, Databases, Storage, Avatars } from 'appwrite';
 
 export const client = new Client();
 
-const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1';
+const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
 const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '69370a87002fd794bb2c';
 
 if (projectId === 'YOUR_PROJECT_ID') {
