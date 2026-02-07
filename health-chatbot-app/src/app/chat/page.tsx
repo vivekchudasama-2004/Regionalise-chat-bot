@@ -384,33 +384,32 @@ export default function ChatPage() {
             console.error("Failed to sync user message", error);
         }
 
-        // Call Backend API (RAG)
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+        // Call Lightning AI
+        const lightningApiUrl = process.env.NEXT_PUBLIC_LIGHTNING_API_URL;
 
         try {
-            // Prepare history for backend (ensure strictly role/content)
-            const history = currentSession.messages.map(msg => ({
-                role: msg.role,
-                content: msg.content
-            }));
+            if (!lightningApiUrl) throw new Error('Lightning AI URL not configured');
 
-            const response = await fetch(`${apiUrl}/chat/query`, {
+            const response = await fetch(`${lightningApiUrl}/api/chat/stream`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    text: userMessageContent,
-                    history: history,
-                    language: chatLanguage
-                }),
+                body: JSON.stringify({ message: userMessageContent }),
             });
 
-            if (!response.ok) throw new Error(`API Error: ${response.status}`);
+            if (!response.ok) throw new Error(`AI Error: ${response.status}`);
 
-            const data = await response.json();
-            const aiResponseContent = data.message || "I'm sorry, I couldn't process that.";
+            const reader = response.body?.getReader();
+            const decoder = new TextDecoder();
+            let aiResponseContent = '';
 
-            // Note: If data.chart_data exists, we might want to handle it in the future.
-            // For now, we rely on the text response.
+            if (reader) {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value, { stream: true });
+                    aiResponseContent += chunk;
+                }
+            }
 
             const aiMessage: Message = { role: 'assistant', content: aiResponseContent, timestamp: Date.now() };
 
