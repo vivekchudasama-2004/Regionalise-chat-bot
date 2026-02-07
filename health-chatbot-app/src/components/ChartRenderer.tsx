@@ -60,7 +60,7 @@ const ChartRenderer: React.FC<ChartRendererProps> = ({ data }) => {
         switch (data.type) {
             case 'bar':
                 return (
-                    <BarChart data={chartData as any}>
+                    <BarChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis
                             dataKey="name"
@@ -93,7 +93,7 @@ const ChartRenderer: React.FC<ChartRendererProps> = ({ data }) => {
                 );
             case 'line':
                 return (
-                    <LineChart data={chartData as any}>
+                    <LineChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis
                             dataKey="name"
@@ -127,7 +127,7 @@ const ChartRenderer: React.FC<ChartRendererProps> = ({ data }) => {
                 return (
                     <PieChart>
                         <Pie
-                            data={chartData as any}
+                            data={chartData}
                             cx="50%"
                             cy="50%"
                             labelLine={false}
