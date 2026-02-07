@@ -60,6 +60,7 @@ export const metadata: Metadata = {
     description: "Get instant answers to health questions with AI-powered guidance.",
     images: ["/og-image.png"],
   },
+  manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
