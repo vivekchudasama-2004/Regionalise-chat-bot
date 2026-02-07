@@ -105,17 +105,11 @@ async def verify_otp(payload: VerifyOTPRequest):
         
         # 2. Check Expiry
         expires_at_str = doc['expiresAt']
-        # Ensure UTC timezone awareness
-        if expires_at_str.endswith('Z'):
-            expires_at_str = expires_at_str[:-1] + '+00:00'
+        # Handle ISO format potentially with/without Z
+        otp_expiry = datetime.datetime.fromisoformat(expires_at_str.replace('Z', '+00:00'))
         
-        otp_expiry = datetime.datetime.fromisoformat(expires_at_str)
-        if otp_expiry.tzinfo is None:
-            otp_expiry = otp_expiry.replace(tzinfo=datetime.timezone.utc)
-            
-        current_time = datetime.datetime.now(datetime.timezone.utc)
-        
-        if current_time > otp_expiry:
+        # Naive approach for UTC comparison
+        if datetime.datetime.utcnow() > otp_expiry.replace(tzinfo=None):
              # Mark as used/expired?
              raise HTTPException(status_code=400, detail="OTP has expired")
 
