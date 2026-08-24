@@ -144,6 +144,32 @@ Note: CI runs on GitHub's runners — it was authored here but first executes on
 
 ---
 
+## ✅ Remaining Audit Items — APPLIED
+
+### Security
+- **IDOR fixed** (`/api/alerts`): all verbs now derive identity from a server-verified Appwrite JWT (`lib/server-auth.ts`); client-supplied `userId` ignored; component sends `authedFetch`
+- **Appwrite lockdown script** (`scripts/tighten_existing_permissions.py`): grants per-doc owner permissions on ai_chats/regional_chats_/reports → document-security lock; search_logs + otp_verifications fully API-key-only; storage bucket guest-read removed. `create-tables.js` no longer creates `Role.any()` access
+
+### Correctness / UX
+- data-chat uses `NEXT_PUBLIC_API_URL` (was hardcoded 127.0.0.1)
+- Reports: collision-free time-derived integer `reportId`, honest `status:'resolved'`, fake `submittedBy` removed; placeholder auth token dropped
+- OnboardingModal: ESC and X both persist the completion flag (no more reappearance loop)
+- Regional-chat session search now filters by title/preview
+- Command palette: working search filter, ↑/↓/Enter navigation, advertised C/R/H shortcuts actually bound
+- Hospitals "Show more" uses real Places pagination first, radius-doubling only as fallback
+
+### Honesty & polish
+- Dashboard sparklines removed (were Math.random), admin "+12%" badge removed (was hardcoded)
+- Login badges: "HIPAA Ready / SOC 2 / 256-bit SSL" → factual copy
+- `next.config.ts`: X-Frame-Options/nosniff/HSTS/Referrer-Policy/Permissions-Policy headers + Appwrite image domains (CSP deferred — needs regression testing)
+- Assets generated: `og-image.png`, `apple-touch-icon.png`, `manifest.json`
+- Docs rewritten: root README (current architecture + deploy notes), frontend `.env.example`, NEW backend `.env.example`; stale `VERCEL_DEPLOYMENT.md`/`FIREBASE_SCHEMA.md`/ad-hoc scripts archived to `archive/legacy-scripts/`; unrealistic `vercel.json` deleted
+
+### Tests
+- NEW `tests/test_otp_security.py`: OTP hash determinism/email-sensitivity/case-insensitivity + rate-limiter limit/expiry behavior
+
+---
+
 ## 1. Project Overview
 
 A **medical AI assistant platform** with three loosely-coupled subsystems (visible architecture pivots: Flask → FastAPI, Firebase → Appwrite, local BioMistral → hosted Lightning AI LLM):

@@ -156,16 +156,16 @@ export default function LoginPage() {
                     </p>
                 </div>
 
-                {/* Trust Badges */}
+                {/* Trust Badges — factual claims only (no certifications held) */}
                 <div className="animate-fade-in-up animation-delay-300 mt-8 flex justify-center items-center gap-6 text-xs text-slate-400">
                     <div className="flex items-center gap-1.5">
                         <Shield className="w-3.5 h-3.5" />
-                        <span>256-bit SSL</span>
+                        <span>HTTPS encrypted</span>
                     </div>
                     <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-                    <span>HIPAA Ready</span>
+                    <span>Your data stays private</span>
                     <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-                    <span>SOC 2</span>
+                    <span>AI guidance, not diagnosis</span>
                 </div>
             </div>
         </div>

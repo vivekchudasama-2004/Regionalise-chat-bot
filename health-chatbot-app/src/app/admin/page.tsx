@@ -462,10 +462,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <p className="text-sm text-neutral-400 font-medium">Total Users</p>
                                     <p className="text-3xl font-bold text-white mt-2">{stats.totalUsers.toLocaleString()}</p>
-                                    <div className="mt-2 flex items-center text-xs text-emerald-400 bg-emerald-500/10 w-fit px-2 py-1 rounded-lg">
-                                        <TrendingUp className="w-3 h-3 mr-1" />
-                                        <span>+12% vs last week</span>
-                                    </div>
+                                    {/* Weekly delta hidden — the previous "+12%" was hardcoded, not measured. */}
                                 </div>
                                 <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
                                     <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">

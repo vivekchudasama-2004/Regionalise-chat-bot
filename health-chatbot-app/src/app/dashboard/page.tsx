@@ -10,7 +10,7 @@ import { Query } from 'appwrite';
 import {
     MessageSquare, FileText, MapPin, ArrowRight, TrendingUp, Sparkles, Clock
 } from 'lucide-react';
-import Sparkline, { generateWeeklyData } from '@/components/ui/Sparkline';
+
 import { SkeletonDashboard } from '@/components/ui/Skeleton';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
@@ -275,9 +275,9 @@ export default function DashboardPage() {
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                         {[
-                            { label: t('dashboard.stats.chats'), value: stats.chats.value, icon: MessageSquare, gradient: 'from-blue-500 to-cyan-500', delta: `+${stats.chats.delta}`, color: '#3b82f6', sparkData: generateWeeklyData(stats.chats.value || 5) },
-                            { label: t('dashboard.stats.reports'), value: stats.reports.value, icon: FileText, gradient: 'from-purple-500 to-pink-500', delta: `+${stats.reports.delta}`, color: '#a855f7', sparkData: generateWeeklyData(stats.reports.value || 3) },
-                            { label: t('dashboard.stats.hospitals'), value: stats.hospitals.value, icon: MapPin, gradient: 'from-teal-500 to-emerald-500', delta: `+${stats.hospitals.delta}`, color: '#14b8a6', sparkData: generateWeeklyData(2) }
+                            { label: t('dashboard.stats.chats'), value: stats.chats.value, icon: MessageSquare, gradient: 'from-blue-500 to-cyan-500', delta: `+${stats.chats.delta}`, color: '#3b82f6' },
+                            { label: t('dashboard.stats.reports'), value: stats.reports.value, icon: FileText, gradient: 'from-purple-500 to-pink-500', delta: `+${stats.reports.delta}`, color: '#a855f7' },
+                            { label: t('dashboard.stats.hospitals'), value: stats.hospitals.value, icon: MapPin, gradient: 'from-teal-500 to-emerald-500', delta: `+${stats.hospitals.delta}`, color: '#14b8a6' }
                         ].map((stat, idx) => (
                             <div
                                 key={idx}
@@ -294,7 +294,8 @@ export default function DashboardPage() {
                                 </div>
                                 <p className="text-3xl font-bold text-slate-900 dark:text-white mb-1 tabular-nums">{stat.value}</p>
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{stat.label}</p>
-                                <Sparkline data={stat.sparkData} color={stat.color} height={32} />
+                                {/* Weekly trend chart hidden until real per-day history is tracked
+                                    (the previous sparkline rendered Math.random() data). */}
                             </div>
                         ))}
                     </div>

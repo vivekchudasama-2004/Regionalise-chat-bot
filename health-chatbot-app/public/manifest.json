@@ -1,0 +1,16 @@
+{
+    "name": "Health AI Assistant",
+    "short_name": "Health AI",
+    "description": "AI health guidance, medical report analysis, and hospital finder.",
+    "start_url": "/dashboard",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#0f766e",
+    "icons": [
+        {
+            "src": "/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png"
+        }
+    ]
+}
