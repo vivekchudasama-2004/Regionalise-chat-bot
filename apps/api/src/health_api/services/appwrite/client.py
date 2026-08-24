@@ -1,7 +1,26 @@
+"""Shared Appwrite SDK client (service singleton).
+
+Collection IDs live in health_api.entities (schema ownership); they are
+re-exported here so existing scripts keep their import paths.
+"""
 import os
+
 from appwrite.client import Client
-from appwrite.services.users import Users
 from appwrite.services.databases import Databases
+from appwrite.services.users import Users
+
+from health_api.entities.chat import CHAT_DB_ID
+from health_api.entities.report import REPORT_DB_ID
+
+# Re-exported for backward compatibility (scripts, older imports)
+from health_api.entities.chat import (  # noqa: F401
+    AI_CHAT_SESSIONS_COLLECTION_ID as CHAT_COLLECTION_ID,
+    REGIONAL_CHAT_SESSIONS_COLLECTION_ID as REGIONAL_CHAT_COLLECTION_ID,
+    CHAT_MESSAGES_COLLECTION_ID,
+    REGIONAL_CHAT_MESSAGES_COLLECTION_ID,
+)
+from health_api.entities.otp import OTP_COLLECTION_ID  # noqa: F401
+from health_api.entities.report import REPORTS_COLLECTION_ID as REPORT_COLLECTION_ID  # noqa: F401
 
 # Initialize Appwrite Client
 client = Client()
@@ -20,15 +39,3 @@ client.set_key(APPWRITE_API_KEY)
 # Initialize Services
 users_service = Users(client)
 databases = Databases(client)
-
-# DB Constants
-CHAT_DB_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
-CHAT_COLLECTION_ID = 'ai_chats'
-REGIONAL_CHAT_COLLECTION_ID = 'regional_chats_'
-REPORT_DB_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
-REPORT_COLLECTION_ID = os.getenv("NEXT_PUBLIC_APPWRITE_COLLECTION_ID", "reports")
-OTP_COLLECTION_ID = os.getenv("APPWRITE_OTP_COLLECTION_ID", "otp_verifications")
-
-# Per-message collections (one doc per chat message; sessions stay in ai_chats / regional_chats_)
-CHAT_MESSAGES_COLLECTION_ID = 'chat_messages'
-REGIONAL_CHAT_MESSAGES_COLLECTION_ID = 'regional_chat_messages'

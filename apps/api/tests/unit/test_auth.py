@@ -1,8 +1,8 @@
-﻿"""Tests for OTP hashing and the in-memory rate limiter (health_api.routers.auth)."""
+﻿"""Tests for OTP hashing and the in-memory rate limiter (health_api.controllers.auth_controller)."""
 
 import time
 
-from health_api.routers.auth import _hash_otp, _rate_limit_ok  # noqa: E402
+from health_api.controllers.auth_controller import _hash_otp, _rate_limit_ok  # noqa: E402
 
 
 class TestHashOtp:

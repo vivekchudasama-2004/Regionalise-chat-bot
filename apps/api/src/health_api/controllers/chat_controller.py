@@ -1,60 +1,39 @@
-﻿from fastapi import APIRouter, HTTPException
+﻿from fastapi import HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from health_api.services.rag.retriever import get_retriever
 from health_api.services.data_service import list_csvs, get_csv_path
-from langchain.chains import RetrievalQA
-from langchain_openai import ChatOpenAI
+from health_api.services.rag import query_flow
 from langchain_experimental.agents import create_pandas_dataframe_agent
+from health_api.services.llm.client import get_chat_llm
 import pandas as pd
 import json
 import os
 
-router = APIRouter()
 
 class ChatRequest(BaseModel):
     text: str
     mode: str = "rag"
     history: list[dict] = []
     language: str = "en-in"
+    stream: bool = True
 
 class ChatResponse(BaseModel):
     message: str
     chart_data: dict = None
 
-# Initialize LLM
-# Initialize LLM
-llm = ChatOpenAI(
-    openai_api_base="https://lightning.ai/api/v1",
-    api_key=os.getenv("LIGHTNING_API_KEY"),
-    model_name="lightning-ai/llama-3.3-70b",
-    temperature=0
-)
+# Initialize LLM (shared factory; temperature 0 for deterministic tool use)
+llm = get_chat_llm(temperature=0)
 
 # Global Cache for DataFrames
 DF_CACHE = {}
 
-@router.post("/query", response_model=ChatResponse)
 async def chat_endpoint(request: ChatRequest):
     from fastapi.concurrency import run_in_threadpool
-    from langchain.chains import ConversationalRetrievalChain
-    import asyncio
-    
-    # Spell Check / Query Refinement
-    corrected_text = request.text
-    for attempt in range(2): # Retry once
-        try:
-            correction_prompt = f"Correct any spelling mistakes in this query. Return ONLY the corrected text. Do not explain. Query: {request.text}"
-            corrected_response = await run_in_threadpool(llm.invoke, correction_prompt)
-            if corrected_response and corrected_response.content:
-                corrected_text = corrected_response.content.strip()
-                print(f"Original: {request.text} -> Corrected: {corrected_text}")
-                break
-        except Exception as e:
-            print(f"Spell check failed (attempt {attempt+1}): {e}")
-            await asyncio.sleep(1)
 
-    query = corrected_text.lower()
-    request.text = corrected_text # Update request object for downstream use
+    # NOTE: no spell-check LLM roundtrip — the answer prompt handles typos
+    # silently (see query_flow._ANSWER_PREAMBLE). This saves a full LLM call
+    # (0.5-2s) on every message.
+    query = request.text.lower()
     
     # Format history for agents
     # Convert list of dicts to list of (human, ai) tuples for RAG
@@ -295,114 +274,47 @@ async def chat_endpoint(request: ChatRequest):
              return ChatResponse(message=f"Error analyzing data: {str(e)}")
 
     else:
-        # Use RAG Chain with History
-        from langchain.prompts import PromptTemplate
-        
-        retriever = get_retriever()
-        
-        # Check if user wants detailed answer
+        # Manual RAG flow: condense (only if history) → retrieve → stream answer
         is_detailed = any(keyword in request.text.lower() for keyword in ["detail", "explain", "comprehensive", "elaborate", "long"])
-        
-        if is_detailed:
-            custom_template = """
-            You are a helpful medical AI assistant. Use the following pieces of context to answer the user's question.
-            
-            RESTRICT YOUR DOMAIN:
-            1. You SHOULD answer questions related to health, diseases, medical conditions, outbreaks, and hospitals.
-            2. If the answer is in the context, use it.
-            3. If the answer is NOT in the context but the question is a valid MEDICAL question (e.g., "what is dengue", "symptoms of flu"), you **MUST** answer it using your general medical knowledge.
-            4. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
-            
-            IMPORTANT: 
-            - Provide DETAILED and COMPREHENSIVE answers.
-            - **FORMATTING IS CRITICAL:**
-                - Use **## Headers** for main sections.
-                - Use **### Sub-headers** for details.
-                - Use **Bullet points** for lists.
-                - Use **Bold** for key terms.
-                - Use **Emojis** to make it visually appealing (e.g., ðŸ¦Ÿ for mosquito, ðŸ¤’ for fever).
-                - **MANDATORY:** If the context mentions **dates, months, or weeks**, you **MUST** include them.
-                - **STRICT RULE:** If listing multiple outbreaks/events, you **MUST** use a **Markdown Table**.
-                - **PDF Parsing:** The context comes from a PDF. Text may be split across lines (e.g., "16-10-\n2025"). **Join lines** to make sense of them.
-                - **Data Inference:** Numbers after the disease name (e.g., "Fever 10 0") usually mean **Cases** and **Deaths**. Use the first number as "Cases".
-                - **Table Formatting:** 
-                    - Use **Short Headers**: `| ID | Disease | Loc | Cases | Date |`
-                    - **Compact Dates:** Use `dd/mm` format (e.g., "28/09"). Omit the year if current year.
-                    - **No Text Wrapping:** Keep cell content concise.
 
-            Structure your answer like this:
-            ## ðŸ¥ [Disease Name/Topic]
-            
-            ### ðŸ” Overview
-            [Brief summary]
-            
-            ### ðŸ¤’ Symptoms
-            - [Symptom 1]
-            - [Symptom 2]
-            
-            ### ðŸ§¬ Causes & Transmission
-            [Details]
-            
-            ### ðŸ’Š Treatment & Prevention
-            [Details]
-            
-            Context: {context}
-            
-            Chat History: {chat_history}
-            
-            Question: {question}
-            
-            Answer:
-            """
-        else:
-             custom_template = """
-            You are a helpful medical AI assistant. Use the following pieces of context to answer the user's question.
-            
-            RESTRICT YOUR DOMAIN:
-            1. You SHOULD answer questions related to health, diseases, medical conditions, outbreaks, and hospitals.
-            2. If the answer is NOT in the context but it is a valid MEDICAL question, answer it.
-            3. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
+        async def _sse_generator():
+            import json as _json
 
-            IMPORTANT:
-            - Keep your answer **CONCISE and TO THE POINT**.
-            - Do not use excessive headers or emojis unless necessary.
-            - Provide a direct summary of the information.
-            - **MANDATORY:** If the context mentions **dates, months, or weeks**, you **MUST** include them.
-            - **PDF Parsing:** Text may be split across lines. Join them. "Fever 10 0" -> 10 Cases.
-            - **Table Formatting:** 
-                - Use **Short Headers**: `| ID | Disease | Loc | Cases | Date |`
-                - **Compact Dates:** Use `dd/mm` format (e.g., "28/09").
-                - **Concise:** Keep descriptions short to fit in the table.
-            - Do NOT use plain lists for data.
-            
-            Context: {context}
-            
-            Chat History: {chat_history}
-            
-            Question: {question}
-            
-            Answer:
-            """
-        
-        PROMPT = PromptTemplate(
-            template=custom_template, input_variables=["context", "chat_history", "question"]
-        )
-        
-        qa_chain = ConversationalRetrievalChain.from_llm(
-            llm=llm,
-            retriever=retriever,
-            return_source_documents=False,
-            combine_docs_chain_kwargs={"prompt": PROMPT}
-        )
-        
-        try:
-            # Run in threadpool
-            # ConversationalRetrievalChain expects 'question' and 'chat_history'
-            response = await run_in_threadpool(
-                qa_chain.invoke, 
-                {"question": request.text, "chat_history": chat_history}
+            try:
+                # 1. Condense — skipped entirely when history is empty
+                standalone = await query_flow.condense_question(request.text, chat_history)
+
+                # 2. Retrieve
+                docs, sources = await query_flow.retrieve(standalone)
+
+                # 3. Stream answer tokens
+                async for token in query_flow.stream_answer(standalone, docs, detailed=is_detailed):
+                    yield f"data: {_json.dumps({'token': token})}\n\n"
+
+                # Final frame: sources for the answer
+                yield f"data: {_json.dumps({'done': True, 'sources': sources})}\n\n"
+            except Exception as e:
+                print(f"RAG stream error: {e}")
+                yield f"data: {_json.dumps({'token': 'Sorry, something went wrong while generating the answer.'})}\n\n"
+                yield f"data: {_json.dumps({'done': True, 'sources': []})}\n\n"
+            yield "data: [DONE]\n\n"
+
+        if request.stream:
+            return StreamingResponse(
+                _sse_generator(),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no",
+                },
             )
-            return ChatResponse(message=response['answer'])
+
+        # Non-streaming variant (tests / curl)
+        try:
+            standalone = await query_flow.condense_question(request.text, chat_history)
+            docs, sources = await query_flow.retrieve(standalone)
+            answer = await query_flow.answer_once(standalone, docs, detailed=is_detailed)
+            return ChatResponse(message=answer)
         except Exception as e:
             return ChatResponse(message=f"Error retrieving information: {str(e)}")
 

@@ -13,7 +13,7 @@ import os
 import pytest
 from fastapi import HTTPException
 
-from health_api.routers.ingest import _safe_join  # noqa: E402
+from health_api.controllers.ingest_controller import _safe_join  # noqa: E402
 
 
 def _assert_inside(result: str, base: str):

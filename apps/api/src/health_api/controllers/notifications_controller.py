@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, HTTPException, Body, status, BackgroundTasks
+﻿from fastapi import HTTPException, Body, status, BackgroundTasks
 from pydantic import BaseModel, EmailStr, field_validator
 from datetime import datetime, timedelta
 import os
@@ -6,7 +6,6 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
-router = APIRouter()
 
 # Pydantic Models (Serializers)
 class LoginNotificationSerializer(BaseModel):
@@ -69,7 +68,6 @@ class APIResponse:
 from health_api.services.email import send_email_via_smtp
 
 
-@router.post("/login")
 async def notify_login(background_tasks: BackgroundTasks, payload: dict = Body(...)):
     """
     Send a login notification email to the user.

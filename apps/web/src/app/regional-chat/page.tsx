@@ -368,6 +368,7 @@ export default function RegionalChatPage() {
                 body: JSON.stringify({
                     text: userMessageContent,
                     mode: 'rag',
+                    stream: true,
                     history: currentMessages.map(m => ({ role: m.role, content: m.content }))
                 }),
             });
@@ -377,28 +378,70 @@ export default function RegionalChatPage() {
                 throw new Error(`Failed to get response: ${response.status} ${errorText}`);
             }
 
-            const data = await response.json();
+            // Non-JSON response = SSE token stream (text/event-stream)
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('text/event-stream')) {
+                const data = await response.json();
+                currentMessages = [...currentMessages, {
+                    role: 'assistant', content: data.message || '', timestamp: Date.now()
+                } as Message];
+                setMessages(currentMessages);
+                await appendMessage('regional', sessionId, user.uid, currentMessages[currentMessages.length - 1]).catch(() => {});
+            } else {
+                // 3. Stream tokens into a live assistant bubble
+                const aiMessage: Message = { role: 'assistant', content: '', timestamp: Date.now() };
+                currentMessages = [...currentMessages, aiMessage];
+                const aiIndex = currentMessages.length - 1;
+                setMessages(currentMessages);
 
-            // 3. Prepare AI Message
-            let content = data.message;
-            if (data.chart_data) {
-                content += `\n\n\`\`\`json\n${JSON.stringify({ type: 'chart', data: data.chart_data }, null, 2)}\n\`\`\``;
-            }
+                const reader = response.body?.getReader();
+                const decoder = new TextDecoder();
+                let full = '';
+                let buffer = '';
 
-            const aiMessage: Message = { role: 'assistant', content: content, timestamp: Date.now() };
+                while (reader) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
 
-            // 4. Update Local History with AI Message
-            currentMessages = [...currentMessages, aiMessage];
+                    const frames = buffer.split('\n\n');
+                    buffer = frames.pop() || '';
 
-            // Update UI
-            setMessages(currentMessages);
+                    for (const frame of frames) {
+                        const line = frame.trim();
+                        if (!line.startsWith('data:')) continue;
+                        const payload = line.slice(5).trim();
+                        if (payload === '[DONE]') continue;
 
-            // 5. Sync AI message as its own document
-            try {
-                await appendMessage('regional', sessionId, user.uid, aiMessage);
-            } catch (error: any) {
-                console.error("Failed to sync AI message to DB", error);
-                setError(`Failed to save AI response: ${error.message || 'Unknown DB error'}`);
+                        try {
+                            const evt = JSON.parse(payload);
+                            if (evt.token) {
+                                full += evt.token;
+                                // Progressive UI update for the streaming bubble
+                                setMessages(prev => prev.map((m, i) =>
+                                    i === aiIndex ? { ...m, content: full } : m
+                                ));
+                            }
+                        } catch {
+                            // ignore malformed frame
+                        }
+                    }
+                }
+
+                if (!full) full = 'Sorry, I received an empty response. Please try again.';
+                setMessages(prev => prev.map((m, i) =>
+                    i === aiIndex ? { ...m, content: full, originalContent: full } : m
+                ));
+
+                // 4. Persist the completed answer as its own document
+                try {
+                    await appendMessage('regional', sessionId, user.uid, {
+                        role: 'assistant', content: full, timestamp: Date.now()
+                    });
+                } catch (error: any) {
+                    console.error("Failed to sync AI message to DB", error);
+                    setError(`Failed to save AI response: ${error.message || 'Unknown DB error'}`);
+                }
             }
 
         } catch (error: any) {

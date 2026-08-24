@@ -1,10 +1,8 @@
-from fastapi import APIRouter, HTTPException, Body
+﻿from fastapi import HTTPException, Body
 from typing import List
 from deep_translator import GoogleTranslator
 
-router = APIRouter()
 
-@router.post("/")
 async def translate_text(
     texts: List[str] = Body(..., embed=True), 
     target_lang: str = Body(..., embed=True)

@@ -20,10 +20,10 @@ export default function DataChatPage() {
 
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
-            const response = await fetch(`${apiUrl}/chat/`, {
+            const response = await fetch(`${apiUrl}/chat/query`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: input }),
+                body: JSON.stringify({ text: input, mode: 'data', stream: false }),
             });
 
             const data = await response.json();

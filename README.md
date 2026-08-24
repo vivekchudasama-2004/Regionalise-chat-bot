@@ -12,12 +12,13 @@ dashboard — with a full admin console.
 ```
 apps/
   api/                 FastAPI backend (src/health_api package)
-    src/health_api/    core · routers · services(rag/llm/appwrite/speech/report_analysis) · schemas · db · middleware
+    src/health_api/    routes/ · controllers/ · repositories/ · entities/ · schemas/
+                       core/ · services(rag/llm/appwrite/speech/report_analysis) · db/ · middleware/
     scripts/           schema setup, migrations, permission tightening, seed/test utilities
     tests/             unit (+ future integration)
   web/                 Next.js 16 frontend (App Router)
     src/lib/           api/(client·auth·cache·server) · appwrite/ · chat/ · analytics/ · db/ · i18n/(+locales/) · utils
-    src/components/    layout/ · chat/ · outbreaks/ · admin/ · auth/ · alerts/ · onboarding/ · errors/ · ui/
+    src/components/    layout/ · chat/ · outbreaks/ · admin/ · auth/ · alerts/ · onboarding/ · errors/ · ui/ · fx/
     src/app/           route folders; co-located page.css where static styles exist
 ml/
   src/training         BioMistral QLoRA fine-tune (train.py)

@@ -1,11 +1,10 @@
-﻿from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+﻿from fastapi import UploadFile, File, HTTPException
 from health_api.services.rag.pipeline import ingest_document
 from health_api.core.security import get_current_user, require_admin
 import shutil
 import os
 from typing import List
 
-router = APIRouter(dependencies=[Depends(get_current_user)])
 
 from pathlib import Path
 
@@ -36,7 +35,6 @@ def _safe_join(directory: str, filename: str) -> str:
     return path
 
 
-@router.post("/upload", dependencies=[Depends(require_admin)])
 async def upload_document(files: List[UploadFile] = File(...)):
     """
     Upload multiple documents (PDF, TXT, CSV).
@@ -81,7 +79,6 @@ async def upload_document(files: List[UploadFile] = File(...)):
 
     return {"message": f"Processed {len(files)} files", "results": results}
 
-@router.get("/files")
 async def list_files():
     """List all uploaded files."""
     if not os.path.exists(UPLOAD_DIR):
@@ -104,7 +101,6 @@ async def list_files():
             })
     return files
 
-@router.delete("/files/{filename}", dependencies=[Depends(require_admin)])
 async def delete_file(filename: str):
     """Delete an uploaded file. Requires admin role."""
     try:

@@ -1,6 +1,6 @@
-from typing import Optional
+﻿from typing import Optional
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import HTTPException, UploadFile, File, Form
 from fastapi.concurrency import run_in_threadpool
 
 from dotenv import load_dotenv
@@ -12,7 +12,6 @@ import os
 from health_api.services.report_analysis.analyzer import analyze_report_text, TEXT_MODEL
 from health_api.services.report_analysis.extractor import extract_image_text_via_ocr, extract_pdf_text
 
-router = APIRouter()
 
 LIGHTNING_API_KEY = os.getenv("LIGHTNING_API_KEY")
 
@@ -20,7 +19,6 @@ if not LIGHTNING_API_KEY:
     print("Warning: LIGHTNING_API_KEY not found. Report analysis will fail.")
 
 
-@router.post("/analyze")
 async def analyze_report(
     file: Optional[UploadFile] = File(None),
     text: Optional[str] = Form(None)
@@ -55,7 +53,7 @@ async def analyze_report(
             elif content_type.startswith("image/"):
                 is_image = True
                 try:
-                    # Tesseract OCR is CPU-heavy — keep it off the event loop
+                    # Tesseract OCR is CPU-heavy â€” keep it off the event loop
                     report_text = await run_in_threadpool(extract_image_text_via_ocr, content)
                 except ImportError:
                     raise HTTPException(status_code=501, detail="OCR library (pytesseract/Pillow) not installed on server.")

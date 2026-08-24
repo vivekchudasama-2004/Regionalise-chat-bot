@@ -2,38 +2,36 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-import os
-
 from fastapi import FastAPI
 
 from health_api.core.config import API_TITLE
 from health_api.middleware.cors import install_cors
-from health_api.routers import (
-    admin,
-    auth,
-    chat,
-    hospitals,
-    ingest,
-    notifications,
-    reports,
-    speech,
-    translate_v2,
+from health_api.routes import (
+    admin_routes,
+    auth_routes,
+    chat_routes,
+    hospital_routes,
+    ingest_routes,
+    notification_routes,
+    report_routes,
+    speech_routes,
+    translate_routes,
 )
 
 app = FastAPI(title=API_TITLE)
 
 install_cors(app)
 
-# Include Routers
-app.include_router(ingest.router, prefix="/api/ingest", tags=["Ingestion"])
-app.include_router(chat.router, prefix="/api/chat", tags=["Chat"])
-app.include_router(speech.router, prefix="/api/speech", tags=["Speech"])
-app.include_router(translate_v2.router, prefix="/api/translate", tags=["Translation"])
-app.include_router(reports.router, prefix="/api/reports", tags=["Reports"])
-app.include_router(hospitals.router, prefix="/api/hospitals", tags=["Hospitals"])
-app.include_router(notifications.router, prefix="/api/notifications", tags=["Notifications"])
-app.include_router(auth.router)   # Prefix is handled in auth.py
-app.include_router(admin.router)  # Prefix is handled in admin.py
+# Include route routers (prefixes/dependencies are defined in routes/)
+app.include_router(ingest_routes.router)
+app.include_router(chat_routes.router)
+app.include_router(speech_routes.router)
+app.include_router(translate_routes.router)
+app.include_router(report_routes.router)
+app.include_router(hospital_routes.router)
+app.include_router(notification_routes.router)
+app.include_router(auth_routes.router)
+app.include_router(admin_routes.router)
 
 
 @app.get("/")

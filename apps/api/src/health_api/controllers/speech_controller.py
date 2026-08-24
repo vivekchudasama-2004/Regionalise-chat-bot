@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, UploadFile, File, HTTPException, Body
+﻿from fastapi import UploadFile, File, HTTPException, Body
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from health_api.services.speech.stt import transcribe_audio
@@ -7,9 +7,7 @@ import shutil
 import os
 import tempfile
 
-router = APIRouter()
 
-@router.post("/stt")
 async def speech_to_text(file: UploadFile = File(...), language: str = "en-in"):
     """
     Convert uploaded audio file to text.
@@ -39,7 +37,6 @@ async def speech_to_text(file: UploadFile = File(...), language: str = "en-in"):
             except OSError:
                 pass
 
-@router.post("/tts")
 async def text_to_speech(text: str = Body(..., embed=True), language: str = Body("en-in", embed=True)):
     """
     Convert text to audio file (async for faster response).
