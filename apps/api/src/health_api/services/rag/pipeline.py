@@ -14,8 +14,15 @@ def _ingest_blocking(file_path: str) -> int:
 
     documents = loader.load()
 
-    # Split text
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=2000, chunk_overlap=400)
+    # Split text — heading-aware, section-aligned chunks.
+    # The knowledge base is weekly epidemiological PDFs: sections and tables
+    # are the natural unit, and ~800 chars aligns with them instead of
+    # slicing mid-table. (Requires full reingestion: reingest_documents.py --clear)
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=800,
+        chunk_overlap=150,
+        separators=["\n\n## ", "\n\n### ", "\n\n", "\n", ". ", ""],
+    )
     chunks = text_splitter.split_documents(documents)
 
     # Add to Vector Store

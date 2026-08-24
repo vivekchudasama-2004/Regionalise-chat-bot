@@ -16,7 +16,7 @@ from typing import AsyncGenerator
 from fastapi.concurrency import run_in_threadpool
 
 from health_api.services.llm.client import get_chat_llm
-from health_api.services.rag.retriever import get_retriever
+from health_api.services.rag.retriever import retrieve_reranked
 
 # Condensing turns a follow-up ("aur bhi batao") into a standalone question
 # using recent history. Runs ONLY when history exists.
@@ -39,9 +39,13 @@ _ANSWER_PREAMBLE = """You are a helpful medical AI assistant. Use the following 
 
 RESTRICT YOUR DOMAIN:
 1. You SHOULD answer questions related to health, diseases, medical conditions, outbreaks, and hospitals.
-2. If the answer is in the context, use it.
-3. If the answer is NOT in the context but the question is a valid MEDICAL question, you may answer it using your general medical knowledge.
-4. **CRITICAL:** If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
+2. If the user asks about a clearly NON-MEDICAL topic (e.g., "what is love", "describe a bike", "jokes", "coding"), you MUST reply with: "I am a health assistant and can only help with medical or health-related queries."
+
+GROUNDING POLICY (two tiers — follow exactly):
+1. **Document-specific facts** (case counts, death counts, week numbers, outbreak locations, surveillance statistics): answer ONLY from the provided context. If the context does not contain the answer, reply exactly: "This information is not available in the uploaded health documents." NEVER invent or estimate these numbers.
+2. **General medical education** (symptoms, causes, transmission, prevention, treatment explanations): you may use your general medical knowledge, but always label the source of your answer:
+   - Start with "From the documents:" when the answer comes from the context.
+   - Start with "General medical information:" when it comes from your own knowledge.
 
 IMPORTANT:
 - Interpret minor spelling mistakes in the question silently; never comment on or correct them.
@@ -104,24 +108,12 @@ async def condense_question(question: str, history: list[dict]) -> str:
     return question
 
 
-async def retrieve(question: str, k: int | None = None):
-    """Fetch relevant documents. Returns (documents, human-readable sources)."""
-    retriever = get_retriever()
-    if k is not None:
-        retriever.search_kwargs["k"] = k
+async def retrieve(question: str):
+    """Hybrid retrieval: wide vector fetch → keyword rerank → cutoff filter.
 
-    docs = await run_in_threadpool(retriever.get_relevant_documents, question)
-
-    sources = []
-    for doc in docs:
-        meta = doc.metadata or {}
-        raw_source = str(meta.get("source", ""))
-        source_name = raw_source.replace("\\", "/").split("/")[-1] if raw_source else "knowledge-base"
-        page = meta.get("page")
-        label = f"{source_name} p.{page + 1}" if isinstance(page, (int, float)) else source_name
-        if label not in sources:
-            sources.append(label)
-    return docs, sources
+    Returns (docs, human-readable sources).
+    """
+    return await run_in_threadpool(retrieve_reranked, question)
 
 
 async def stream_answer(
