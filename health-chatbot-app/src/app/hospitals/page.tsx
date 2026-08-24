@@ -198,7 +198,10 @@ export default function HospitalsPage() {
                     photos: place.photos?.map(p => p.getUrl({ maxWidth: 400 }))
                 }));
 
-                setHospitals(mappedResults);
+                setHospitals(prev => {
+                    const isNewSearch = nextPageTokenRef.current === null;
+                    return isNewSearch ? mappedResults : [...prev, ...mappedResults];
+                });
                 setSearching(false);
 
                 if (pagination && pagination.hasNextPage) {

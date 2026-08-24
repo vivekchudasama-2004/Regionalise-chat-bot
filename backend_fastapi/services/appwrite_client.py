@@ -28,3 +28,7 @@ REGIONAL_CHAT_COLLECTION_ID = 'regional_chats_'
 REPORT_DB_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
 REPORT_COLLECTION_ID = os.getenv("NEXT_PUBLIC_APPWRITE_COLLECTION_ID", "reports")
 OTP_COLLECTION_ID = os.getenv("APPWRITE_OTP_COLLECTION_ID", "otp_verifications")
+
+# Per-message collections (one doc per chat message; sessions stay in ai_chats / regional_chats_)
+CHAT_MESSAGES_COLLECTION_ID = 'chat_messages'
+REGIONAL_CHAT_MESSAGES_COLLECTION_ID = 'regional_chat_messages'

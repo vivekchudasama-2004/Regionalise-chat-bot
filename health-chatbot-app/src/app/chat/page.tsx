@@ -4,8 +4,11 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { databases } from '@/lib/appwrite';
-import { ID, Query } from 'appwrite';
+import {
+    listSessions, createSession, deleteSession as storeDeleteSession,
+    loadMessages, appendMessage, updateSessionTitle,
+    type SessionMeta,
+} from '@/lib/chat-store';
 import Sidebar from '@/components/Sidebar';
 import { Send, Bot, User, Sparkles, Plus, Trash2, MessageSquare, Mic, Square, Volume2, Globe, ChevronDown, Check, Clock, Stethoscope, Heart, Brain } from 'lucide-react';
 import MessageRenderer from '@/components/MessageRenderer';
@@ -45,8 +48,11 @@ function formatDateSeparator(timestamp: number): string {
     return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
-const AI_CHAT_DB_ID = '693718fa0035792b67ac';
-const AI_CHAT_COLLECTION_ID = 'ai_chats';
+interface Message {
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: number;
+}
 
 const INDIAN_LANGUAGES = [
     { code: 'en-IN', name: 'English', native: 'English' },
@@ -60,26 +66,14 @@ const INDIAN_LANGUAGES = [
     { code: 'ml-IN', name: 'Malayalam', native: 'മലയാളം' },
 ];
 
-interface Message {
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: number;
-}
-
-interface ChatSession {
-    $id: string;
-    title: string;
-    messages: Message[];
-    userId: string;
-    createdAt: string;
-}
-
 export default function ChatPage() {
     const { user, loading } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
-    const [sessions, setSessions] = useState<ChatSession[]>([]);
+    const [sessions, setSessions] = useState<SessionMeta[]>([]);
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [messagesLoading, setMessagesLoading] = useState(false);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -98,21 +92,12 @@ export default function ChatPage() {
     useEffect(() => {
         if (!user) return;
 
+        let cancelled = false;
+
         const fetchSessions = async () => {
             try {
-                const response = await databases.listDocuments(
-                    AI_CHAT_DB_ID,
-                    AI_CHAT_COLLECTION_ID,
-                    [Query.equal('userId', user.uid), Query.orderDesc('createdAt')]
-                );
-
-                const loadedSessions = response.documents.map(doc => ({
-                    $id: doc.$id,
-                    title: doc.title,
-                    messages: JSON.parse(doc.messages),
-                    userId: doc.userId,
-                    createdAt: doc.createdAt
-                }));
+                const loadedSessions = await listSessions('ai', user.uid);
+                if (cancelled) return;
 
                 setSessions(loadedSessions);
 
@@ -123,6 +108,7 @@ export default function ChatPage() {
                 }
             } catch (err: any) {
                 console.error("Failed to load sessions from DB", err);
+                if (cancelled) return;
                 if (err.code === 400 && err.message?.includes('Index not found')) {
                     setError("Database Error: Missing Index. Please create indexes for 'userId' and 'createdAt' in Appwrite Console for 'ai_chats'.");
                 }
@@ -130,7 +116,32 @@ export default function ChatPage() {
             }
         };
         fetchSessions();
+
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
+
+    // Load the active session's messages whenever it changes
+    useEffect(() => {
+        if (!user || !currentSessionId) return;
+
+        let cancelled = false;
+        setMessagesLoading(true);
+
+        loadMessages('ai', currentSessionId)
+            .then(loaded => {
+                if (!cancelled) setMessages(loaded);
+            })
+            .catch(err => {
+                console.error("Failed to load messages", err);
+                if (!cancelled) setMessages([]);
+            })
+            .finally(() => {
+                if (!cancelled) setMessagesLoading(false);
+            });
+
+        return () => { cancelled = true; };
+    }, [user, currentSessionId]);
 
     useEffect(() => {
         if (!loading && !user) {
@@ -140,7 +151,7 @@ export default function ChatPage() {
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [sessions, currentSessionId, translatedContent]);
+    }, [messages, sessions, currentSessionId, translatedContent]);
 
     // Cleanup audio URL on unmount if needed (not strictly used here but good practice)
     useEffect(() => {
@@ -158,11 +169,11 @@ export default function ChatPage() {
             return;
         }
 
-        const currentSession = sessions.find(s => s.$id === currentSessionId);
-        if (currentSession && currentSession.messages.length > 0) {
-            translateAllMessages(currentSession.messages);
+        if (!messagesLoading && messages.length > 0) {
+            translateAllMessages(messages);
         }
-    }, [currentSessionId, chatLanguage]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentSessionId, chatLanguage, messagesLoading]);
 
     const translateAllMessages = async (messages: Message[]) => {
         setIsTranslating(true);
@@ -198,38 +209,30 @@ export default function ChatPage() {
     const createNewSession = async () => {
         if (!user) return;
 
-        const sessionId = ID.unique();
-        const newSession: ChatSession = {
-            $id: sessionId,
-            title: t('chat.new_chat'),
-            messages: [],
-            userId: user.uid,
-            createdAt: new Date().toISOString(),
-        };
-
-        setSessions(prev => [newSession, ...prev]);
-        setCurrentSessionId(sessionId);
-        setTranslatedContent({});
-
         try {
-            await databases.createDocument(
-                AI_CHAT_DB_ID,
-                AI_CHAT_COLLECTION_ID,
-                sessionId,
-                {
-                    title: newSession.title,
-                    messages: JSON.stringify(newSession.messages),
-                    userId: newSession.userId,
-                    createdAt: newSession.createdAt
-                }
-            );
+            const sessionId = await createSession('ai', {
+                userId: user.uid,
+                title: t('chat.new_chat'),
+            });
+
+            const newSession: SessionMeta = {
+                $id: sessionId,
+                title: t('chat.new_chat'),
+                userId: user.uid,
+                createdAt: new Date().toISOString(),
+            };
+
+            setSessions(prev => [newSession, ...prev]);
+            setCurrentSessionId(sessionId);
+            setMessages([]);
+            setTranslatedContent({});
         } catch (error: any) {
             console.error("Failed to create session in DB", error);
             setError(`Failed to create chat session: ${error.message || 'Unknown DB error'}`);
         }
     };
 
-    const deleteSession = async (e: React.MouseEvent, sessionId: string) => {
+    const deleteSessionLocal = async (e: React.MouseEvent, sessionId: string) => {
         e.stopPropagation();
         const newSessions = sessions.filter(s => s.$id !== sessionId);
         setSessions(newSessions);
@@ -243,7 +246,7 @@ export default function ChatPage() {
         }
 
         try {
-            await databases.deleteDocument(AI_CHAT_DB_ID, AI_CHAT_COLLECTION_ID, sessionId);
+            await storeDeleteSession('ai', sessionId);
         } catch (error: any) {
             console.error("Failed to delete session from DB", error);
             setError(`Failed to delete session: ${error.message || 'Unknown DB error'}`);
@@ -346,40 +349,31 @@ export default function ChatPage() {
         if (!input.trim() || !user || !currentSessionId) return;
 
         const userMessageContent = input.trim();
+        const sessionId = currentSessionId;
         setInput('');
         setIsTyping(true);
         setError(null);
 
-        // Get current session snapshot
-        const currentSession = sessions.find(s => s.$id === currentSessionId);
-        if (!currentSession) return;
-
         // 1. Add User Message Locally
         const userMessage: Message = { role: 'user', content: userMessageContent, timestamp: Date.now() };
-        let currentMessages = [...currentSession.messages, userMessage];
+        let currentMessages = [...messages, userMessage];
 
         // Optimistic UI Update
-        setSessions(prev => prev.map(s =>
-            s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
-        ));
+        setMessages(currentMessages);
 
-        // Update Title if it's the first message
-        const isNewChat = currentMessages.length <= 1;
-        const newTitle = isNewChat
-            ? userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '')
-            : currentSession.title;
-
-        // Sync to DB (User Message)
-        try {
-            await databases.updateDocument(
-                AI_CHAT_DB_ID,
-                AI_CHAT_COLLECTION_ID,
-                currentSessionId,
-                {
-                    messages: JSON.stringify(currentMessages),
-                    title: isNewChat ? newTitle : undefined
-                }
+        // First user message names the chat
+        const isNewChat = messages.length === 0;
+        if (isNewChat) {
+            const newTitle = userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '');
+            setSessions(prev => prev.map(s => (s.$id === sessionId ? { ...s, title: newTitle } : s)));
+            updateSessionTitle('ai', sessionId, newTitle).catch(err =>
+                console.error("Failed to update session title", err)
             );
+        }
+
+        // Sync user message (one small document per message)
+        try {
+            await appendMessage('ai', sessionId, user.uid, userMessage);
         } catch (error: any) {
             console.error("Failed to sync user message", error);
         }
@@ -417,17 +411,10 @@ export default function ChatPage() {
             currentMessages = [...currentMessages, aiMessage];
 
             // Update UI
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
-            ));
+            setMessages(currentMessages);
 
-            // Sync to DB (AI Message)
-            await databases.updateDocument(
-                AI_CHAT_DB_ID,
-                AI_CHAT_COLLECTION_ID,
-                currentSessionId,
-                { messages: JSON.stringify(currentMessages) }
-            );
+            // Sync AI message (its own document)
+            await appendMessage('ai', sessionId, user.uid, aiMessage);
 
             // Translate AI Response if needed
             if (chatLanguage !== 'en-IN') {
@@ -439,9 +426,8 @@ export default function ChatPage() {
             const errorMessageContent = `Error: ${error.message || 'Could not connect to AI'}`;
             const errorMessage: Message = { role: 'assistant', content: errorMessageContent, timestamp: Date.now() };
 
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: [...s.messages, errorMessage] } : s
-            ));
+            setMessages(prev => [...prev, errorMessage]);
+            appendMessage('ai', sessionId, user.uid, errorMessage).catch(() => {});
             toast.error(error.message || 'Could not connect to AI');
         } finally {
             setIsTyping(false);
@@ -562,7 +548,7 @@ export default function ChatPage() {
                                     <span className="truncate text-sm font-medium">{session.title}</span>
                                 </div>
                                 <button
-                                    onClick={(e) => deleteSession(e, session.$id)}
+                                    onClick={(e) => deleteSessionLocal(e, session.$id)}
                                     className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 transition-all"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -595,7 +581,13 @@ export default function ChatPage() {
                     <div className="flex-1 overflow-y-auto p-6 space-y-6">
                         {/* Errors now shown via toast notifications */}
 
-                        {(!currentSession || currentSession.messages.length === 0) ? (
+                        {messagesLoading ? (
+                            <div className="space-y-6">
+                                <SkeletonChatMessage />
+                                <SkeletonChatMessage isUser />
+                                <SkeletonChatMessage />
+                            </div>
+                        ) : (!currentSession || messages.length === 0) ? (
                             <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
                                 <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center mb-6 shadow-lg shadow-teal-500/25 animate-float">
                                     <Sparkles className="w-10 h-10 text-white" />
@@ -617,8 +609,8 @@ export default function ChatPage() {
                             </div>
                         ) : (
                             <>
-                                {currentSession.messages.map((message, idx) => {
-                                    const prevMessage = currentSession.messages[idx - 1];
+                                {messages.map((message, idx) => {
+                                    const prevMessage = messages[idx - 1];
                                     const showDateSeparator = idx === 0 || (prevMessage && isDifferentDay(prevMessage.timestamp, message.timestamp));
 
                                     return (

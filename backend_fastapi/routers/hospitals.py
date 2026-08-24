@@ -1,33 +1,26 @@
 from fastapi import APIRouter, HTTPException, Query, BackgroundTasks
 from typing import List, Optional
+import numpy as np
 import pandas as pd
 import os
 from datetime import datetime
-from appwrite.client import Client
-from appwrite.services.databases import Databases
 from appwrite.id import ID
+
+from services.appwrite_client import databases, CHAT_DB_ID
 
 router = APIRouter()
 
-# --- Appwrite Setup for Logging ---
-client = Client()
-APPWRITE_PROJECT_ID = os.getenv("NEXT_PUBLIC_APPWRITE_PROJECT_ID", "69370a87002fd794bb2c")
-APPWRITE_API_KEY = os.getenv("APPWRITE_API_KEY")
-APPWRITE_ENDPOINT = os.getenv("NEXT_PUBLIC_APPWRITE_ENDPOINT", "https://nyc.cloud.appwrite.io/v1")
+# --- Appwrite Search Logging ---
+# Uses the shared Appwrite client from services.appwrite_client (no duplicated setup).
 SEARCH_LOG_COLLECTION_ID = 'search_logs'
-DATABASE_ID = os.getenv("NEXT_PUBLIC_APPWRITE_DATABASE_ID", "693718fa0035792b67ac")
 
-if APPWRITE_API_KEY:
-    client.set_endpoint(APPWRITE_ENDPOINT)
-    client.set_project(APPWRITE_PROJECT_ID)
-    client.set_key(APPWRITE_API_KEY)
-    databases = Databases(client)
+APPWRITE_API_KEY = os.getenv("APPWRITE_API_KEY")
 
 def log_search_task(query: str, city: str, lat: float, lng: float):
     if not APPWRITE_API_KEY: return
     try:
         databases.create_document(
-            database_id=DATABASE_ID,
+            database_id=CHAT_DB_ID,
             collection_id=SEARCH_LOG_COLLECTION_ID,
             document_id=ID.unique(),
             data={
@@ -125,38 +118,29 @@ async def search_hospitals(
     # Filter by Location (Lat/Lng) if provided
     if lat is not None and lng is not None:
         try:
-            # Function to calculate distance
-            def calculate_distance(row):
-                try:
-                    coords = str(row['Location_Coordinates']).split(',')
-                    if len(coords) == 2:
-                        h_lat = float(coords[0].strip())
-                        h_lng = float(coords[1].strip())
-                        
-                        # Haversine formula
-                        from math import radians, cos, sin, asin, sqrt
-                        r = 6371 # Earth radius in km
-                        dlat = radians(h_lat - lat)
-                        dlon = radians(h_lng - lng)
-                        a = sin(dlat/2)**2 + cos(radians(lat)) * cos(radians(h_lat)) * sin(dlon/2)**2
-                        c = 2 * asin(sqrt(a))
-                        return c * r
-                except:
-                    return 99999 # Far away
-                return 99999
+            # Vectorized Haversine — parses "lat, lng" strings column-wise
+            # instead of a slow row-wise df.apply().
+            coords = results['Location_Coordinates'].astype(str).str.split(',', expand=True)
+            h_lat = pd.to_numeric(coords[0], errors='coerce') if coords.shape[1] > 0 else pd.Series(np.nan, index=results.index)
+            h_lng = pd.to_numeric(coords[1], errors='coerce') if coords.shape[1] > 1 else pd.Series(np.nan, index=results.index)
 
-            # Calculate distance for each hospital
-            results['distance'] = results.apply(calculate_distance, axis=1)
-            
+            r = 6371  # Earth radius in km
+            dlat = np.radians(h_lat - lat)
+            dlon = np.radians(h_lng - lng)
+            a = np.sin(dlat / 2) ** 2 + np.cos(np.radians(lat)) * np.cos(np.radians(h_lat)) * np.sin(dlon / 2) ** 2
+
+            results['distance'] = 2 * r * np.arcsin(np.sqrt(a))
+            results['distance'] = results['distance'].fillna(99999)  # unparseable → far away
+
             # Filter nearby (e.g., within 50km)
             results = results[results['distance'] < 50]
-            
+
             # Sort by distance
             results = results.sort_values('distance')
-            
+
             # Format distance for display
             results['distance_text'] = results['distance'].apply(lambda x: f"{x:.1f} km")
-            
+
         except Exception as e:
             print(f"Error in geo-search: {e}")
 

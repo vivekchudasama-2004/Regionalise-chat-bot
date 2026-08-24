@@ -10,7 +10,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         if (!loading && !user) {
-            router.push('/auth/signin');
+            router.push('/login');
         }
     }, [user, loading, router]);
 
@@ -36,7 +36,7 @@ export function AdminRoute({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!loading) {
             if (!user) {
-                router.push('/auth/signin');
+                router.push('/login');
             } else if (!isAdmin) {
                 router.push('/dashboard');
             }

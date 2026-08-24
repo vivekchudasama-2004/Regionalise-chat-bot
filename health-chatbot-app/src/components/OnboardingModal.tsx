@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { translations, Language } from '@/lib/translations';
+import { LANGUAGES, Language } from '@/lib/translations';
 import { Sparkles, Check, Loader2, X } from 'lucide-react';
 
 export default function OnboardingModal() {
@@ -26,16 +26,28 @@ export default function OnboardingModal() {
         }
     }, [user]);
 
-    // ESC key to skip/close
+    // ESC key to skip/close — persists the completion flag so the modal
+    // doesn't reappear on every login.
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && isOpen) {
                 setIsOpen(false);
+                updatePreferences({ onboardingCompleted: true }).catch(err =>
+                    console.error('Failed to persist onboarding skip', err)
+                );
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
+
+    const skipOnboarding = () => {
+        setIsOpen(false);
+        updatePreferences({ onboardingCompleted: true }).catch(err =>
+            console.error('Failed to persist onboarding skip', err)
+        );
+    };
 
     const handleSubmit = async () => {
         if (!name.trim()) return;
@@ -84,7 +96,7 @@ export default function OnboardingModal() {
 
                     {/* Close Button */}
                     <button
-                        onClick={() => setIsOpen(false)}
+                        onClick={skipOnboarding}
                         className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/5 transition-colors text-neutral-400 hover:text-white"
                         aria-label="Skip onboarding"
                     >
@@ -125,7 +137,7 @@ export default function OnboardingModal() {
                                 {t('onboarding.language_label')}
                             </label>
                             <div className="grid grid-cols-2 gap-3">
-                                {Object.keys(translations).map((langKey) => (
+                                {LANGUAGES.map((langKey) => (
                                     <button
                                         key={langKey}
                                         onClick={() => setSelectedLang(langKey as Language)}

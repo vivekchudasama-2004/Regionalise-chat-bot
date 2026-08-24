@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
-import { translations, Language, TranslationKey } from '@/lib/translations';
+import { DEFAULT_MESSAGES, loadLocale, Language, TranslationKey, Messages } from '@/lib/translations';
 
 interface LanguageContextType {
     language: Language;
@@ -15,6 +15,8 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
     const [language, setLanguageState] = useState<Language>('en-US');
+    // English is bundled; other locales are merged in when loaded.
+    const [messages, setMessages] = useState<Messages>(DEFAULT_MESSAGES);
 
     // Load language from user preferences or local storage
     useEffect(() => {
@@ -22,11 +24,29 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
             setLanguageState(user.prefs.language as Language);
         } else {
             const storedLang = localStorage.getItem('health-ai-lang') as Language;
-            if (storedLang && translations[storedLang]) {
+            if (storedLang) {
                 setLanguageState(storedLang);
             }
         }
     }, [user]);
+
+    // Load the active locale's dictionary on demand
+    useEffect(() => {
+        let cancelled = false;
+
+        loadLocale(language)
+            .then(loaded => {
+                if (!cancelled) setMessages({ ...DEFAULT_MESSAGES, ...loaded });
+            })
+            .catch(err => {
+                console.error(`Failed to load locale ${language}`, err);
+                if (!cancelled) setMessages(DEFAULT_MESSAGES);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [language]);
 
     const setLanguage = (lang: Language) => {
         setLanguageState(lang);
@@ -35,10 +55,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         // It should be saved explicitly when the user changes it in settings or onboarding.
     };
 
-    const t = (key: TranslationKey): string => {
-        const langData = translations[language] || translations['en-US'];
-        return (langData as any)[key] || (translations['en-US'] as any)[key] || key;
-    };
+    const t = (key: TranslationKey): string =>
+        messages[key] || DEFAULT_MESSAGES[key] || key;
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, t }}>

@@ -1,6 +1,8 @@
 "use client";
 
 import React from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import ChartRenderer from './ChartRenderer';
 
 interface MessageRendererProps {
@@ -87,11 +89,11 @@ function parseContent(content: string): Array<{ type: 'text' | 'chart'; content?
     return parts;
 }
 
-// Simple markdown text renderer
+// Markdown rendered safely via react-markdown (no dangerouslySetInnerHTML).
 const MarkdownText: React.FC<{ text: string }> = ({ text }) => {
     return (
         <div
-            className="prose prose-invert prose-sm max-w-none
+            className="prose prose-invert prose-sm max-w-none break-words
                        prose-headings:text-white prose-headings:font-semibold prose-headings:mt-4 prose-headings:mb-2
                        prose-p:text-slate-300 prose-p:leading-relaxed
                        prose-strong:text-white prose-strong:font-semibold
@@ -99,133 +101,31 @@ const MarkdownText: React.FC<{ text: string }> = ({ text }) => {
                        prose-li:marker:text-teal-400
                        prose-code:text-teal-300 prose-code:bg-slate-800/50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded
                        prose-pre:bg-slate-800/50 prose-pre:border prose-pre:border-white/10"
-            dangerouslySetInnerHTML={{ __html: parseMarkdown(text) }}
-        />
+        >
+            <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                    table: ({ children }) => (
+                        <div className="overflow-x-auto my-4 rounded-xl border border-white/10 bg-white/5">
+                            <table className="w-full text-sm text-left">{children}</table>
+                        </div>
+                    ),
+                    thead: ({ children }) => <thead className="bg-white/5">{children}</thead>,
+                    tbody: ({ children }) => <tbody className="divide-y divide-white/5">{children}</tbody>,
+                    th: ({ children }) => (
+                        <th className="px-4 py-3 border-b border-white/10 bg-white/5 font-semibold text-white uppercase tracking-wider text-xs whitespace-nowrap">
+                            {children}
+                        </th>
+                    ),
+                    td: ({ children }) => (
+                        <td className="px-4 py-3 border-b border-white/5 text-slate-300 whitespace-nowrap">{children}</td>
+                    ),
+                }}
+            >
+                {text}
+            </ReactMarkdown>
+        </div>
     );
 };
-
-// Simple markdown parser
-function parseMarkdown(text: string): string {
-    let html = text;
-
-    // Escape HTML entities first (except for our generated HTML)
-    html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-    // Headers
-    html = html.replace(/^### (.*$)/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gm, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gm, '<h1>$1</h1>');
-
-    // Bold
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-    // Italic
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-    // Inline code
-    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-    // Code blocks (non-chart)
-    html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
-
-    // Tables
-    html = parseMarkdownTables(html);
-
-    // Unordered lists
-    html = html.replace(/^\* (.*$)/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-
-    // Ordered lists
-    html = html.replace(/^\d+\. (.*$)/gm, '<li>$1</li>');
-
-    // Line breaks - convert double newlines to paragraphs
-    html = html.replace(/\n\n/g, '</p><p>');
-    html = '<p>' + html + '</p>';
-
-    // Clean up empty paragraphs
-    html = html.replace(/<p>\s*<\/p>/g, '');
-    html = html.replace(/<p>(<h[1-6]>)/g, '$1');
-    html = html.replace(/(<\/h[1-6]>)<\/p>/g, '$1');
-    html = html.replace(/<p>(<ul>)/g, '$1');
-    html = html.replace(/(<\/ul>)<\/p>/g, '$1');
-    html = html.replace(/<p>(<table>)/g, '$1');
-    html = html.replace(/(<\/table>)<\/p>/g, '$1');
-    html = html.replace(/<p>(<pre>)/g, '$1');
-    html = html.replace(/(<\/pre>)<\/p>/g, '$1');
-
-    return html;
-}
-
-// Parse markdown tables
-function parseMarkdownTables(text: string): string {
-    const lines = text.split('\n');
-    let result: string[] = [];
-    let inTable = false;
-    let tableLines: string[] = [];
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const isTableRow = line.trim().startsWith('|') && line.trim().endsWith('|');
-        const isSeparator = /^\|[\s:-]+\|/.test(line.trim());
-
-        if (isTableRow && !isSeparator) {
-            if (!inTable) {
-                inTable = true;
-                tableLines = [];
-            }
-            tableLines.push(line);
-        } else if (isSeparator && inTable) {
-            // Skip separator line
-            continue;
-        } else {
-            if (inTable) {
-                // End of table, convert to HTML
-                result.push(convertTableToHtml(tableLines));
-                inTable = false;
-                tableLines = [];
-            }
-            result.push(line);
-        }
-    }
-
-    // Handle table at end of content
-    if (inTable && tableLines.length > 0) {
-        result.push(convertTableToHtml(tableLines));
-    }
-
-    return result.join('\n');
-}
-
-function convertTableToHtml(tableLines: string[]): string {
-    if (tableLines.length === 0) return '';
-
-    let html = '<div class="overflow-x-auto my-4 rounded-xl border border-white/10 bg-white/5">';
-    html += '<table class="w-full text-sm text-left">';
-
-    tableLines.forEach((line, index) => {
-        const cells = line.split('|').filter(cell => cell.trim() !== '');
-        const tag = index === 0 ? 'th' : 'td';
-        const rowTag = index === 0 ? 'thead' : (index === 1 ? 'tbody' : '');
-
-        // Header styles
-        const headerClass = "px-4 py-3 border-b border-white/10 bg-white/5 font-semibold text-white uppercase tracking-wider text-xs whitespace-nowrap";
-        // Cell styles
-        const cellClass = "px-4 py-3 border-b border-white/5 text-slate-300 whitespace-nowrap";
-
-        if (rowTag === 'thead') html += '<thead class="bg-white/5">';
-        if (rowTag === 'tbody') html += '<tbody class="divide-y divide-white/5">';
-
-        html += `<tr class="${index === 0 ? '' : 'hover:bg-white/5 transition-colors'}">`;
-        cells.forEach(cell => {
-            html += `<${tag} class="${index === 0 ? headerClass : cellClass}">${cell.trim()}</${tag}>`;
-        });
-        html += '</tr>';
-
-        if (rowTag === 'thead') html += '</thead>';
-    });
-
-    html += '</tbody></table></div>';
-    return html;
-}
 
 export default MessageRenderer;

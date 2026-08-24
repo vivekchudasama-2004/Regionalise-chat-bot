@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Bell, BellOff, Mail, Save, X, CheckCircle, AlertTriangle } from 'lucide-react';
+import { authedFetch } from '@/lib/api-auth';
 
 interface AlertSubscriptionProps {
     userId: string;
@@ -29,11 +30,11 @@ export default function AlertSubscription({ userId, states, onClose }: AlertSubs
         enabled: true
     });
 
-    // Fetch existing subscription
+    // Fetch existing subscription (server derives identity from the JWT)
     useEffect(() => {
         const fetchSubscription = async () => {
             try {
-                const res = await fetch(`/api/alerts?userId=${userId}`);
+                const res = await authedFetch(`/api/alerts`);
                 const data = await res.json();
 
                 if (data.subscriptions?.length > 0) {
@@ -61,11 +62,10 @@ export default function AlertSubscription({ userId, states, onClose }: AlertSubs
         setSaved(false);
 
         try {
-            const res = await fetch('/api/alerts', {
+            const res = await authedFetch('/api/alerts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    userId,
                     ...subscription
                 })
             });

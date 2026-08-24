@@ -26,34 +26,73 @@ interface KeyboardShortcutsProviderProps {
 
 export function KeyboardShortcutsProvider({ children }: KeyboardShortcutsProviderProps) {
     const [isCommandOpen, setIsCommandOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const [selectedIndex, setSelectedIndex] = useState(0);
     const router = useRouter();
-
-    const openCommand = useCallback(() => setIsCommandOpen(true), []);
-    const closeCommand = useCallback(() => setIsCommandOpen(false), []);
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            // Cmd/Ctrl + K to open command palette
-            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-                e.preventDefault();
-                setIsCommandOpen(prev => !prev);
-            }
-
-            // ESC to close modals
-            if (e.key === 'Escape') {
-                setIsCommandOpen(false);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
 
     const quickActions = [
         { label: 'Start AI Chat', icon: MessageSquare, href: '/chat', shortcut: 'C' },
         { label: 'Analyze Report', icon: FileText, href: '/reports', shortcut: 'R' },
         { label: 'Find Hospitals', icon: MapPin, href: '/hospitals', shortcut: 'H' },
     ];
+
+    const filteredActions = quickActions.filter(action =>
+        action.label.toLowerCase().includes(query.trim().toLowerCase())
+    );
+
+    const openCommand = useCallback(() => {
+        setIsCommandOpen(true);
+        setQuery('');
+        setSelectedIndex(0);
+    }, []);
+    const closeCommand = useCallback(() => setIsCommandOpen(false), []);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Cmd/Ctrl + K to toggle command palette
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                setIsCommandOpen(prev => !prev);
+                setQuery('');
+                setSelectedIndex(0);
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                setIsCommandOpen(false);
+                return;
+            }
+
+            // Single-letter shortcuts (ignored while typing in a field)
+            const target = e.target as HTMLElement | null;
+            const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+            if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                if (e.key === 'c' || e.key === 'C') router.push('/chat');
+                else if (e.key === 'r' || e.key === 'R') router.push('/reports');
+                else if (e.key === 'h' || e.key === 'H') router.push('/hospitals');
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [router]);
+
+    const handlePaletteKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setSelectedIndex(i => Math.min(i + 1, Math.max(filteredActions.length - 1, 0)));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setSelectedIndex(i => Math.max(i - 1, 0));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const action = filteredActions[selectedIndex];
+            if (action) {
+                router.push(action.href);
+                closeCommand();
+            }
+        }
+    };
 
     const handleAction = (href: string) => {
         router.push(href);
@@ -79,6 +118,12 @@ export function KeyboardShortcutsProvider({ children }: KeyboardShortcutsProvide
                             <Search className="w-5 h-5 text-slate-400" />
                             <input
                                 type="text"
+                                value={query}
+                                onChange={(e) => {
+                                    setQuery(e.target.value);
+                                    setSelectedIndex(0);
+                                }}
+                                onKeyDown={handlePaletteKeyDown}
                                 placeholder="Type a command or search..."
                                 className="flex-1 bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 outline-none text-lg"
                                 autoFocus
@@ -93,11 +138,21 @@ export function KeyboardShortcutsProvider({ children }: KeyboardShortcutsProvide
                             <div className="px-3 py-2 text-xs font-medium text-slate-400 uppercase tracking-wider">
                                 Quick Actions
                             </div>
-                            {quickActions.map((action) => (
+                            {filteredActions.length === 0 && (
+                                <div className="px-3 py-6 text-sm text-slate-400 text-center">
+                                    No matching actions
+                                </div>
+                            )}
+                            {filteredActions.map((action, index) => (
                                 <button
                                     key={action.href}
                                     onClick={() => handleAction(action.href)}
-                                    className="w-full flex items-center justify-between gap-3 px-3 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors group"
+                                    onMouseEnter={() => setSelectedIndex(index)}
+                                    className={`w-full flex items-center justify-between gap-3 px-3 py-3 rounded-xl transition-colors group ${
+                                        index === selectedIndex
+                                            ? 'bg-slate-100 dark:bg-white/10'
+                                            : 'hover:bg-slate-100 dark:hover:bg-white/5'
+                                    }`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/20 to-blue-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">

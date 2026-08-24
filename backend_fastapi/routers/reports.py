@@ -1,25 +1,22 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Body
+from fastapi.concurrency import run_in_threadpool
 from typing import Optional
 import os
-import json
+import io
 from openai import OpenAI
 from dotenv import load_dotenv
 import pypdf
-import io
-import base64
 
 load_dotenv()
 
 router = APIRouter()
 
-# Configure OpenRouter
-# Configure OpenRouter (Now Lightning AI)
+# Lightning AI (OpenAI-compatible endpoint)
 LIGHTNING_API_KEY = os.getenv("LIGHTNING_API_KEY")
 
 # Models
 # User imposed strict restriction: "by this api only use lama-3.3-70b do not use any other model"
 TEXT_MODEL = "lightning-ai/llama-3.3-70b"
-VISION_MODEL = "lightning-ai/llama-3.3-70b" # WARNING: Likely text-only, but following user instruction.
 
 if not LIGHTNING_API_KEY:
     print("Warning: LIGHTNING_API_KEY not found. Report analysis will fail.")
@@ -55,10 +52,18 @@ async def analyze_report(
             if content_type == "application/pdf":
                 try:
                     pdf_reader = pypdf.PdfReader(io.BytesIO(content))
-                    for page in pdf_reader.pages:
-                        page_text = page.extract_text()
-                        if page_text:
-                            report_text += page_text + "\n"
+
+                    def _extract_pdf_text() -> str:
+                        parts = []
+                        for page in pdf_reader.pages:
+                            page_text = page.extract_text()
+                            if page_text:
+                                parts.append(page_text)
+                        return "\n".join(parts)
+
+                    report_text = await run_in_threadpool(_extract_pdf_text)
+                except HTTPException:
+                    raise
                 except Exception as e:
                     print(f"PDF Extraction Error: {e}")
                     raise HTTPException(status_code=400, detail="Failed to extract text from PDF. Ensure it is a valid PDF.")
@@ -68,16 +73,16 @@ async def analyze_report(
                 try:
                     from PIL import Image
                     import pytesseract
-                    
-                    # Open image
+
                     image = Image.open(io.BytesIO(content))
-                    
-                    # Extract text using Tesseract
-                    # custom_config = r'--oem 3 --psm 6'
-                    report_text = pytesseract.image_to_string(image)
-                    
+
+                    # Tesseract OCR is CPU-heavy — keep it off the event loop
+                    report_text = await run_in_threadpool(pytesseract.image_to_string, image)
+
                 except ImportError:
                      raise HTTPException(status_code=501, detail="OCR library (pytesseract/Pillow) not installed on server.")
+                except HTTPException as he:
+                     raise he
                 except Exception as e:
                     if "tesseract is not installed" in str(e).lower() or "not found" in str(e).lower():
                          raise HTTPException(status_code=501, detail="Tesseract OCR is not installed on the server. Please install Tesseract to analyze images.")
@@ -162,15 +167,19 @@ You are a professional, empathetic, and highly accurate Medical Report Analyst. 
     ]
 
     try:
-        response = client.chat.completions.create(
-            model=TEXT_MODEL, # lightning-ai/llama-3.3-70b
-            messages=messages,
-            temperature=0.1,
-            max_tokens=4000
-        )
+        def _call_llm():
+            return client.chat.completions.create(
+                model=TEXT_MODEL,  # lightning-ai/llama-3.3-70b
+                messages=messages,
+                temperature=0.1,
+                max_tokens=4000,
+            )
+
+        # The network call is synchronous — run it off the event loop
+        response = await run_in_threadpool(_call_llm)
 
         content = response.choices[0].message.content
-        
+
         # We now return the raw markdown content, not JSON
         return {"success": True, "analysis": content}
 

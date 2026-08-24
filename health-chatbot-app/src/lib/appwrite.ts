@@ -2,11 +2,14 @@ import { Client, Account, Databases, Storage, Avatars } from 'appwrite';
 
 export const client = new Client();
 
-const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
-const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '69370a87002fd794bb2c';
+// Required env vars — no hardcoded fallbacks (a project ID in source invites abuse).
+const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
+const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID;
 
-if (projectId === 'YOUR_PROJECT_ID') {
-    console.error('Appwrite Project ID is missing. Please set NEXT_PUBLIC_APPWRITE_PROJECT_ID.');
+if (!endpoint || !projectId) {
+    throw new Error(
+        'Missing Appwrite configuration. Set NEXT_PUBLIC_APPWRITE_ENDPOINT and NEXT_PUBLIC_APPWRITE_PROJECT_ID in .env.local'
+    );
 }
 
 client

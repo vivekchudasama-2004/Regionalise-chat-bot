@@ -116,10 +116,19 @@ export default function LoginPage() {
                                     placeholder="••••••••"
                                     required
                                 />
-                            </div>
                         </div>
 
-                        {/* Submit Button */}
+                        <div className="flex justify-end">
+                            <Link
+                                href="/reset-password"
+                                className="text-xs text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
+                            >
+                                Forgot password?
+                            </Link>
+                        </div>
+                    </div>
+
+                    {/* Submit Button */}
                         <button
                             type="submit"
                             disabled={loading}

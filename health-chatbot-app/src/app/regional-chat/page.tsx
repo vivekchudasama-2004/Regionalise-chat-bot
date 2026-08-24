@@ -11,43 +11,33 @@ import {
 } from 'lucide-react';
 import { AnalyticsService } from '@/lib/analytics';
 import MessageRenderer from '@/components/MessageRenderer';
-import { databases } from '@/lib/appwrite';
-import { ID, Query } from 'appwrite';
-
-const REGIONAL_DB_ID = '693718fa0035792b67ac';
-const REGIONAL_COLLECTION_ID = 'regional_chats_'; // Updated based on user input
-
-// ... (skipping unchanged lines)
-
-
+import {
+    listSessions, createSession, deleteSession as storeDeleteSession,
+    loadMessages, appendMessage, updateSessionTitle,
+    type SessionMeta,
+} from '@/lib/chat-store';
 
 interface Message {
     role: 'user' | 'assistant';
     content: string;
     originalContent?: string; // For restoring after translation
     timestamp: number;
-    $id?: string;
-}
-
-interface ChatSession {
-    $id: string; // Appwrite ID
-    title: string;
-    messages: Message[];
-    userId: string;
-    createdAt: string;
 }
 
 export default function RegionalChatPage() {
     const { user, loading: authLoading } = useAuth();
     const { t } = useLanguage();
-    const [sessions, setSessions] = useState<ChatSession[]>([]);
+    const [sessions, setSessions] = useState<SessionMeta[]>([]);
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [messagesLoading, setMessagesLoading] = useState(false);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const [language, setLanguage] = useState('en-in');
     const [isRecording, setIsRecording] = useState(false);
     const [playingMessageIndex, setPlayingMessageIndex] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [sessionSearch, setSessionSearch] = useState('');
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -58,22 +48,12 @@ export default function RegionalChatPage() {
     useEffect(() => {
         if (!user) return;
 
+        let cancelled = false;
+
         const fetchSessions = async () => {
             try {
-                // Fetch from Appwrite
-                const response = await databases.listDocuments(
-                    REGIONAL_DB_ID,
-                    REGIONAL_COLLECTION_ID,
-                    [Query.equal('userId', user.uid), Query.orderDesc('createdAt')]
-                );
-
-                const loadedSessions = response.documents.map(doc => ({
-                    $id: doc.$id,
-                    title: doc.title,
-                    messages: JSON.parse(doc.messages),
-                    userId: doc.userId,
-                    createdAt: doc.createdAt
-                }));
+                const loadedSessions = await listSessions('regional', user.uid);
+                if (cancelled) return;
 
                 setSessions(loadedSessions);
 
@@ -82,9 +62,9 @@ export default function RegionalChatPage() {
                 } else {
                     createNewSession();
                 }
-
             } catch (err: any) {
                 console.error("Failed to load sessions from DB", err);
+                if (cancelled) return;
                 if (err.code === 400 && err.message?.includes('Index not found')) {
                     setError("Database Error: Missing Index. Please create indexes for 'userId' and 'createdAt' in Appwrite Console.");
                 } else {
@@ -96,28 +76,56 @@ export default function RegionalChatPage() {
             }
         };
         fetchSessions();
+
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
+
+    // Load the active session's messages whenever it changes
+    useEffect(() => {
+        if (!user || !currentSessionId) return;
+
+        let cancelled = false;
+        setMessagesLoading(true);
+
+        loadMessages('regional', currentSessionId)
+            .then(loaded => {
+                if (!cancelled) setMessages(loaded);
+            })
+            .catch(err => {
+                console.error("Failed to load messages", err);
+                if (!cancelled) setMessages([]);
+            })
+            .finally(() => {
+                if (!cancelled) setMessagesLoading(false);
+            });
+
+        return () => { cancelled = true; };
+    }, [user, currentSessionId]);
+
+    // Auth redirect (in an effect — never during render)
+    useEffect(() => {
+        if (!authLoading && !user) {
+            router.push('/login');
+        }
+    }, [user, authLoading, router]);
 
     // Translation Logic
     const translateChatSession = async (targetLang: string) => {
         if (!currentSessionId) return;
 
-        const session = sessions.find(s => s.$id === currentSessionId);
-        if (!session) return;
+        if (messagesLoading || messages.length === 0) return;
 
         if (targetLang === 'en-in') {
-            const restoredMessages = session.messages.map(msg => ({
+            const restoredMessages = messages.map(msg => ({
                 ...msg,
                 content: msg.originalContent || msg.content
             }));
-
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: restoredMessages } : s
-            ));
+            setMessages(restoredMessages);
             return;
         }
 
-        const messagesToTranslate = session.messages.map(msg => msg.originalContent || msg.content);
+        const messagesToTranslate = messages.map(msg => msg.originalContent || msg.content);
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
 
         try {
@@ -132,15 +140,13 @@ export default function RegionalChatPage() {
             const data = await response.json();
             const translatedTexts = data.translated_texts;
 
-            const updatedMessages = session.messages.map((msg, idx) => ({
+            const updatedMessages = messages.map((msg, idx) => ({
                 ...msg,
                 originalContent: msg.originalContent || msg.content,
                 content: translatedTexts[idx] || msg.content
             }));
 
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: updatedMessages } : s
-            ));
+            setMessages(updatedMessages);
 
         } catch (err) {
             console.error("Translation error", err);
@@ -152,11 +158,12 @@ export default function RegionalChatPage() {
         if (currentSessionId && language) {
             translateChatSession(language);
         }
-    }, [language, currentSessionId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [language, currentSessionId, messagesLoading]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [sessions, currentSessionId]);
+    }, [messages, sessions, currentSessionId]);
 
     const getAppwriteLanguage = (code: string) => {
         // Appwrite Enum only supports specific values. Map our codes to them.
@@ -173,51 +180,41 @@ export default function RegionalChatPage() {
     };
 
     const createNewSession = async () => {
-        const sessionId = ID.unique();
-        const newSession: ChatSession = {
-            $id: sessionId,
-            title: t('regional.new_chat'),
-            messages: [{
+        if (!user) return;
+
+        try {
+            const sessionId = await createSession('regional', {
+                userId: user.uid,
+                title: t('regional.new_chat'),
+                language: getAppwriteLanguage(language || 'en-IN'),
+            });
+
+            setSessions(prev => [{
+                $id: sessionId,
+                title: t('regional.new_chat'),
+                userId: user.uid,
+                createdAt: new Date().toISOString(),
+            }, ...prev]);
+            setCurrentSessionId(sessionId);
+            setMessages([]);
+
+            // Seed the welcome assistant message as the session's first document
+            const welcomeMessage: Message = {
                 role: 'assistant',
-                content: t('regional.welcome.subtitle'), // Initial message content
-                timestamp: Date.now()
-            }],
-            userId: user?.uid || '',
-            createdAt: new Date().toISOString(),
-        };
-
-        setSessions(prev => [newSession, ...prev]);
-        setCurrentSessionId(newSession.$id);
-
-        if (user) {
-            try {
-                await databases.createDocument(
-                    REGIONAL_DB_ID,
-                    REGIONAL_COLLECTION_ID,
-                    sessionId,
-                    {
-                        title: newSession.title,
-                        messages: JSON.stringify(newSession.messages),
-                        userId: newSession.userId,
-                        createdAt: newSession.createdAt,
-                        // Required fields for regional_chats collection
-                        regionId: 1, // Default region ID
-                        regionName: 'Default Region',
-                        language: getAppwriteLanguage(language || 'en-IN'),
-                        moderatorId: 0,
-                        chatType: 'private', // Allowed values: public, private
-                        activeUsersCount: 1
-
-                    }
-                );
-            } catch (error: any) {
-                console.error("Failed to create session in DB", error);
-                setError(`Failed to create session in DB: ${error.message || 'Unknown error'}`);
-            }
+                content: t('regional.welcome.subtitle'),
+                timestamp: Date.now(),
+            };
+            setMessages([welcomeMessage]);
+            appendMessage('regional', sessionId, user.uid, welcomeMessage).catch(err =>
+                console.error("Failed to save welcome message", err)
+            );
+        } catch (error: any) {
+            console.error("Failed to create session in DB", error);
+            setError(`Failed to create session in DB: ${error.message || 'Unknown error'}`);
         }
     };
 
-    const deleteSession = async (e: React.MouseEvent, sessionId: string) => {
+    const deleteSessionLocal = async (e: React.MouseEvent, sessionId: string) => {
         e.stopPropagation();
         const newSessions = sessions.filter(s => s.$id !== sessionId);
         setSessions(newSessions);
@@ -230,12 +227,10 @@ export default function RegionalChatPage() {
             }
         }
 
-        if (user) {
-            try {
-                await databases.deleteDocument(REGIONAL_DB_ID, REGIONAL_COLLECTION_ID, sessionId);
-            } catch (error) {
-                console.error("Failed to delete session from DB", error);
-            }
+        try {
+            await storeDeleteSession('regional', sessionId);
+        } catch (error) {
+            console.error("Failed to delete session from DB", error);
         }
     };
 
@@ -330,34 +325,31 @@ export default function RegionalChatPage() {
         if (!input.trim() || !user || !currentSessionId) return;
 
         const userMessageContent = input.trim();
+        const sessionId = currentSessionId;
         setInput('');
         setSending(true);
         setError(null);
 
-        // Track messages locally to ensure valid history for DB/AI
-        let sessionToUpdate = sessions.find(s => s.$id === currentSessionId);
-        if (!sessionToUpdate) return;
-
         // 1. Add User Message Locally
         const userMessage: Message = { role: 'user', content: userMessageContent, timestamp: Date.now() };
-        let currentMessages = [...sessionToUpdate.messages, userMessage];
+        let currentMessages = [...messages, userMessage];
 
         // Optimistically update UI
-        setSessions(prev => prev.map(s =>
-            s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
-        ));
+        setMessages(currentMessages);
 
-        // 2. Sync User Message to DB
-        try {
-            await databases.updateDocument(
-                REGIONAL_DB_ID,
-                REGIONAL_COLLECTION_ID,
-                currentSessionId,
-                {
-                    messages: JSON.stringify(currentMessages),
-                    title: currentMessages.length <= 2 ? userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '') : undefined
-                }
+        // First user message names the chat
+        const isFirstUserMessage = messages.filter(m => m.role === 'user').length === 0;
+        if (isFirstUserMessage) {
+            const newTitle = userMessageContent.slice(0, 30) + (userMessageContent.length > 30 ? '...' : '');
+            setSessions(prev => prev.map(s => (s.$id === sessionId ? { ...s, title: newTitle } : s)));
+            updateSessionTitle('regional', sessionId, newTitle).catch(err =>
+                console.error("Failed to update session title", err)
             );
+        }
+
+        // 2. Sync user message as its own document
+        try {
+            await appendMessage('regional', sessionId, user.uid, userMessage);
         } catch (error: any) {
             console.error("Failed to sync user message to DB", error);
             // Continue anyway to get AI response
@@ -397,20 +389,11 @@ export default function RegionalChatPage() {
             currentMessages = [...currentMessages, aiMessage];
 
             // Update UI
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: currentMessages } : s
-            ));
+            setMessages(currentMessages);
 
-            // 5. Sync AI Message to DB
+            // 5. Sync AI message as its own document
             try {
-                await databases.updateDocument(
-                    REGIONAL_DB_ID,
-                    REGIONAL_COLLECTION_ID,
-                    currentSessionId,
-                    {
-                        messages: JSON.stringify(currentMessages)
-                    }
-                );
+                await appendMessage('regional', sessionId, user.uid, aiMessage);
             } catch (error: any) {
                 console.error("Failed to sync AI message to DB", error);
                 setError(`Failed to save AI response: ${error.message || 'Unknown DB error'}`);
@@ -425,19 +408,17 @@ export default function RegionalChatPage() {
             const errorMessage: Message = { role: 'assistant', content: errorMessageContent, timestamp: Date.now() };
 
             // Show error in UI
-            setSessions(prev => prev.map(s =>
-                s.$id === currentSessionId ? { ...s, messages: [...s.messages, errorMessage] } : s
-            ));
+            setMessages(prev => [...prev, errorMessage]);
+            appendMessage('regional', sessionId, user.uid, errorMessage).catch(() => {});
         } finally {
             setSending(false);
         }
     };
 
     if (authLoading) return null;
-    if (!user) {
-        router.push('/login');
-        return null;
-    }
+
+    if (authLoading) return null;
+    if (!user) return null;
 
     const currentSession = sessions.find(s => s.$id === currentSessionId);
 
@@ -473,13 +454,21 @@ export default function RegionalChatPage() {
                             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-slate-500 group-focus-within:text-teal-500 dark:group-focus-within:text-teal-400 transition-colors" />
                             <input
                                 type="text"
+                                value={sessionSearch}
+                                onChange={(e) => setSessionSearch(e.target.value)}
                                 placeholder={t('regional.search_placeholder')}
                                 className="w-full pl-9 pr-4 py-2 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-teal-500/50 transition-all"
                             />
                         </div>
                     </div>
                     <div className="flex-1 overflow-y-auto p-3 space-y-1 custom-scrollbar">
-                        {sessions.map(session => (
+                        {sessions
+                            .filter(s =>
+                                !sessionSearch.trim() ||
+                                s.title.toLowerCase().includes(sessionSearch.trim().toLowerCase()) ||
+                                (s.lastMessagePreview || '').toLowerCase().includes(sessionSearch.trim().toLowerCase())
+                            )
+                            .map(session => (
                             <div
                                 key={session.$id}
                                 onClick={() => setCurrentSessionId(session.$id)}
@@ -495,12 +484,12 @@ export default function RegionalChatPage() {
                                     <div className="flex flex-col min-w-0">
                                         <span className="truncate text-sm font-medium">{session.title}</span>
                                         <span className="text-[10px] opacity-60 truncate">
-                                            {session.messages.length > 0 ? session.messages[session.messages.length - 1].content : t('regional.new_chat')}
+                                            {session.lastMessagePreview || t('regional.new_chat')}
                                         </span>
                                     </div>
                                 </div>
                                 <button
-                                    onClick={(e) => deleteSession(e, session.$id)}
+                                    onClick={(e) => deleteSessionLocal(e, session.$id)}
                                     className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-red-500 rounded-lg transition-all"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -551,7 +540,11 @@ export default function RegionalChatPage() {
 
                     {/* Messages Area */}
                     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
-                        {currentSession?.messages.length === 0 ? (
+                        {messagesLoading ? (
+                            <div className="flex justify-center py-10">
+                                <Loader2 className="w-6 h-6 animate-spin text-teal-500" />
+                            </div>
+                        ) : messages.length === 0 ? (
                             <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-full">
                                 <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center mb-6 shadow-lg shadow-teal-500/25 animate-float">
                                     <Sparkles className="w-8 h-8 text-white" />
@@ -562,7 +555,7 @@ export default function RegionalChatPage() {
                                 </p>
                             </div>
                         ) : (
-                            currentSession?.messages.map((msg, index) => (
+                            messages.map((msg, index) => (
                                 <div
                                     key={index}
                                     className={`flex gap-4 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}

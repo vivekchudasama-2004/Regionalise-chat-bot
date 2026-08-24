@@ -52,3 +52,11 @@ Thumbs.db
 backend_fastapi/static/audio/*.mp3
 backend_fastapi/chroma_db/
 backend_fastapi/temp_recording.webm
+
+# Large runtime data (PDFs/CSVs stay on disk, not in git; chroma_db is rebuilt via reingest_documents.py)
+backend_fastapi/data/
+backend_fastapi/backend_fastapi/
+
+# Root-level run logs
+status_log.txt
+git_log_full.txt

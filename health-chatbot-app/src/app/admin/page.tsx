@@ -47,6 +47,8 @@ import {
     Legend
 } from 'recharts';
 import { AnalyticsService } from '@/lib/analytics';
+import { authedFetch, getAuthHeaders } from '@/lib/api-auth';
+import { fetchJSONCached } from '@/lib/request-cache';
 import UserTable from '@/components/admin/UserTable';
 import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
@@ -117,7 +119,7 @@ export default function AdminDashboard() {
     const fetchDocuments = async () => {
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
-            const response = await fetch(`${apiUrl}/ingest/files`);
+            const response = await authedFetch(`${apiUrl}/ingest/files`);
             if (response.ok) {
                 const data = await response.json();
                 setDocuments(data);
@@ -131,31 +133,40 @@ export default function AdminDashboard() {
         setDashboardLoading(true);
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const [statsRes, activityRes, growthRes, usageRes, keywordsRes, usersRes, heatmapRes, insightsRes, effectRes] = await Promise.all([
-                fetch(`${apiUrl}/admin/stats`),
-                fetch(`${apiUrl}/admin/activity?limit=50`),
-                fetch(`${apiUrl}/admin/users/growth`),
-                fetch(`${apiUrl}/admin/analytics/usage`),
-                fetch(`${apiUrl}/admin/analytics/keywords`),
-                fetch(`${apiUrl}/admin/analytics/users`),
-                fetch(`${apiUrl}/admin/analytics/heatmap`),
-                fetch(`${apiUrl}/admin/analytics/insights`),
-                fetch(`${apiUrl}/admin/analytics/effectiveness`)
+            // Deduplicated + TTL-cached: remounts within the TTL don't refetch,
+            // and the expensive LLM "insights" call is reused for 5 minutes.
+            const headers = await getAuthHeaders();
+            const safe = <T,>(p: Promise<T>): Promise<T | null> =>
+                p.catch((err) => {
+                    console.error('Dashboard fetch failed:', err);
+                    return null;
+                });
+
+            const [stats, activity, growth, usage, keywords, users, heatmap, insightsData, effectivenessData] = await Promise.all([
+                safe(fetchJSONCached(`${apiUrl}/admin/stats`, { headers })),
+                safe(fetchJSONCached(`${apiUrl}/admin/activity?limit=50`, { headers })),
+                safe(fetchJSONCached(`${apiUrl}/admin/users/growth`, { headers })),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/usage`, { headers })),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/keywords`, { headers })),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/users`, { headers }, 60_000)),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/heatmap`, { headers }, 60_000)),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/insights`, { headers }, 300_000)),
+                safe(fetchJSONCached(`${apiUrl}/admin/analytics/effectiveness`, { headers }, 60_000)),
             ]);
 
-            if (statsRes.ok) setStats(await statsRes.json());
-            if (activityRes.ok) setActivityLog(await activityRes.json());
-            if (growthRes.ok) setUserGrowth(await growthRes.json());
+            if (stats) setStats(stats);
+            if (activity) setActivityLog(activity);
+            if (growth) setUserGrowth(growth);
 
             // Set new analytics data
-            if (usageRes.ok) setFeatureUsage(await usageRes.json());
-            if (keywordsRes.ok) setKeywordStats(await keywordsRes.json());
-            if (usersRes.ok) setDetailedUsers(await usersRes.json());
+            if (usage) setFeatureUsage(usage);
+            if (keywords) setKeywordStats(keywords);
+            if (users) setDetailedUsers(users);
 
             // Advanced Features
-            if (heatmapRes.ok) setHeatmapData(await heatmapRes.json());
-            if (insightsRes.ok) setInsights(await insightsRes.json());
-            if (effectRes.ok) setEffectiveness(await effectRes.json());
+            if (heatmap) setHeatmapData(heatmap);
+            if (insightsData) setInsights(insightsData);
+            if (effectivenessData) setEffectiveness(effectivenessData);
 
         } catch (error) {
             console.error("Dashboard Load Error", error);
@@ -194,7 +205,7 @@ export default function AdminDashboard() {
 
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const response = await fetch(`${apiUrl}/ingest/upload`, {
+            const response = await authedFetch(`${apiUrl}/ingest/upload`, {
                 method: 'POST',
                 body: formData,
             });
@@ -215,7 +226,7 @@ export default function AdminDashboard() {
         if (!confirm(`Are you sure you want to delete ${filename}?`)) return;
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
         try {
-            const response = await fetch(`${apiUrl}/ingest/files/${filename}`, {
+            const response = await authedFetch(`${apiUrl}/ingest/files/${filename}`, {
                 method: 'DELETE',
             });
             if (response.ok) fetchDocuments();

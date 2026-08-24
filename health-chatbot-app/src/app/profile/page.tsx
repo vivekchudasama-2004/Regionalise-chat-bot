@@ -1,10 +1,10 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { translations, Language } from '@/lib/translations';
+import { LANGUAGES, Language } from '@/lib/translations';
 import { useRouter } from 'next/navigation';
 import { User, Moon, Sun, Save, Loader2, Camera, Globe, Check, Palette, Eye, Zap } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
@@ -181,7 +181,7 @@ export default function ProfilePage() {
                                     {t('settings.language')}
                                 </h3>
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                    {Object.keys(translations).map((langKey) => (
+                                    {LANGUAGES.map((langKey) => (
                                         <button
                                             key={langKey}
                                             onClick={() => setSelectedLang(langKey as Language)}

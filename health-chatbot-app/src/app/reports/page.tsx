@@ -189,7 +189,9 @@ export default function ReportsPage() {
 
                 // Save Result to DB
                 try {
-                    const reportId = Math.floor(Math.random() * 1000000); // Simple ID generation
+                    // Legacy schema requires an integer reportId (max int32).
+                    // Time-derived instead of Math.random() to avoid collisions.
+                    const reportId = Date.now() % 2000000000;
                     await databases.createDocument(
                         DATABASE_ID,
                         COLLECTION_ID,
@@ -201,10 +203,10 @@ export default function ReportsPage() {
                             type: inputType,
                             title: file ? file.name : (contentToAnalyze?.slice(0, 30) + '...' || 'Text Analysis'),
                             timestamp: new Date().toISOString(),
-                            // Required Schema Fields (excluding reportType)
+                            // Legacy ticket-schema fields kept for compatibility
                             reportId: reportId,
-                            status: 'open',     // Valid enum value: open, in_progress, resolved, closed
-                            submittedBy: reportId, // Using reportId as placeholder for integer ID
+                            status: 'resolved',  // analysis completed
+                            submittedBy: null,
                             description: 'Medical Report Analysis',
                             resolvedBy: null,
                             relatedChatId: null

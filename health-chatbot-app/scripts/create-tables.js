@@ -100,8 +100,9 @@ const setup = async () => {
             console.log('Collection already exists.');
         } catch (e) {
             console.log('Creating collection...');
+            // SECURITY: no guest access. Documents get owner-level permissions
+            // at creation time (see tighten_existing_permissions.py for legacy data).
             await databases.createCollection(DB_ID, col.id, col.name, [
-                Permission.read(Role.any()),
                 Permission.write(Role.users()),
                 Permission.read(Role.users()),
                 Permission.update(Role.users()),
@@ -153,12 +154,12 @@ const setup = async () => {
             await storage.createBucket(bucketId, bucketName, 'file', false, true, 20000000); // 20MB limit
             console.log(`Bucket "${bucketName}" created successfully.`);
 
-            // Set Permissions (Any logged-in user can read/write)
+            // Set Permissions (Any logged-in user can read/write — guests cannot)
             console.log(`Setting permissions for bucket: ${bucketName}...`);
             await storage.updateBucket(
                 bucketId,
                 bucketName,
-                ['read("any")', 'create("users")'], // Permissions
+                ['read("users")', 'create("users")'], // Permissions
                 false,
                 true,
                 20000000

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import ChartRenderer from '@/components/ChartRenderer';
+import { authedFetch } from '@/lib/api-auth';
 
 export default function DataChatPage() {
     const [messages, setMessages] = useState<any[]>([]);
@@ -18,7 +19,8 @@ export default function DataChatPage() {
         setIsLoading(true);
 
         try {
-            const response = await fetch('http://127.0.0.1:8001/api/chat/', {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+            const response = await fetch(`${apiUrl}/chat/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: input }),
@@ -49,7 +51,7 @@ export default function DataChatPage() {
 
     const fetchFiles = async () => {
         try {
-            const res = await fetch('http://127.0.0.1:8001/api/ingest/files');
+            const res = await authedFetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api'}/ingest/files`);
             const data = await res.json();
             setFiles(data);
         } catch (error) {

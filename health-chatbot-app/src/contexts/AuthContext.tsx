@@ -35,6 +35,20 @@ export const useAuth = () => {
     return context;
 };
 
+const SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+
+// Mirror the Appwrite session into a first-party cookie so server middleware
+// can gate protected routes (existence check only; validity is verified
+// client-side via Appwrite).
+function setSessionCookie(present: boolean) {
+    if (typeof document === 'undefined') return;
+    if (present) {
+        document.cookie = `session=1; path=/; max-age=${SESSION_COOKIE_MAX_AGE}; SameSite=Lax`;
+    } else {
+        document.cookie = 'session=; path=/; max-age=0; SameSite=Lax';
+    }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
@@ -71,8 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         totalReports: 0,
                     },
                 });
+                setSessionCookie(true);
             } catch (error) {
                 // Not logged in
+                setSessionCookie(false);
                 setUser(null);
             } finally {
                 setLoading(false);
@@ -117,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 totalReports: 0,
             },
         });
+        setSessionCookie(true);
 
         // Send login notification (fire and forget)
         apiClient.sendLoginNotification({
@@ -135,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const logout = async () => {
         try {
             await account.deleteSession('current');
+            setSessionCookie(false);
             setUser(null);
             router.push('/login');
         } catch (error) {
