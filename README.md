@@ -7,68 +7,84 @@ dashboard — with a full admin console.
 > **Status:** personal/prototype project. It is not HIPAA certified and does not
 > provide medical diagnoses.
 
-## Architecture
+## Monorepo layout
 
 ```
-health-chatbot-app/   Next.js 16 + React 19 frontend (App Router)
-backend_fastapi/      FastAPI backend: RAG chat, hospitals, speech, translation, admin API
-model/                Trained BioMistral-7B LoRA adapter artifacts (not in git)
-main.py / ui.py       ML training pipeline (LoRA fine-tune) + Gradio test UI
-dataset/              MedQuAD, iCliniq, HealthCareMagic training datasets (not in git)
+apps/
+  api/                 FastAPI backend (src/health_api package)
+    src/health_api/    core · routers · services(rag/llm/appwrite/speech/report_analysis) · schemas · db · middleware
+    scripts/           schema setup, migrations, permission tightening, seed/test utilities
+    tests/             unit (+ future integration)
+  web/                 Next.js 16 frontend (App Router)
+ml/
+  src/training         BioMistral QLoRA fine-tune (train.py)
+  src/evaluation       model evaluation
+  src/inference        Gradio test UI
+  notebooks/, data/, artifacts/   (data & artifacts gitignored)
+knowledge-base/        curated source documents → ingested into the RAG index
+deploy/huggingface-space/   deploy TARGET wrapper (space.Dockerfile), not a second app
+infra/docker-compose.yml    local dev orchestration
+docs/                  architecture, rag, setup guides, project analysis
+scripts/               setup.ps1 / start-dev.ps1
 ```
 
-- **Auth & data:** Appwrite (email OTP signup → Appwrite accounts; chats/reports in Appwrite; per-message chat storage)
+- **Auth & data:** Appwrite (email OTP signup; chats stored one-message-per-document)
 - **LLM:** `lightning-ai/llama-3.3-70b` via OpenAI-compatible endpoint
-- **RAG:** ChromaDB + `all-MiniLM-L6-v2` embeddings over PDFs/TXTs in `backend_fastapi/data/`
+- **RAG:** ChromaDB + `all-MiniLM-L6-v2` embeddings
 - **Outbreak analytics:** Neon Postgres via Next.js server routes
 
 ## Running locally
 
-### Backend
-```bash
-cd backend_fastapi
-python -m venv .venv && .venv\Scripts\activate     # Windows
-pip install -r requirements.txt
-copy .env.example .env                              # then fill in real values
-uvicorn main:app --port 8001 --reload
+### Backend (apps/api)
+
+```powershell
+cd apps/api
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt pytest
+Copy-Item .env.example .env      # fill in real values
+$env:PYTHONPATH = "src"
+uvicorn health_api.main:app --port 8001 --reload
 ```
 
-System deps: [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) for image reports
-(ffmpeg ships via `imageio-ffmpeg`).
+Or everything at once: `powershell -File scripts/setup.ps1` then `scripts/start-dev.ps1`.
+Docker alternative: `docker compose -f infra/docker-compose.yml up --build`.
 
-The RAG index (`chroma_db/`) is built from PDFs you place in `data/`:
-```bash
-python reingest_documents.py            # add --clear to rebuild from scratch
-```
+System deps: [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) for image reports.
 
-`hospital_data.csv` must also exist in `data/` for the hospitals API (large file,
-kept out of git).
+The RAG index (`apps/api/chroma_db/`) is built from documents — see
+`knowledge-base/README.md`. `apps/api/data/hospital_data.csv` must exist for
+the hospitals API (kept out of git).
 
-### Frontend
-```bash
-cd health-chatbot-app
+### Frontend (apps/web)
+
+```powershell
+cd apps/web
 npm install
-copy .env.example .env.local             # then fill in real values
-node scripts/create-tables.js            # one-time Appwrite schema setup (needs APPWRITE_API_KEY)
-npm run dev                              # http://localhost:3000
+Copy-Item .env.example .env.local   # fill in real values
+node scripts/create-tables.js       # one-time Appwrite schema setup (needs APPWRITE_API_KEY)
+npm run dev                         # http://localhost:3000
 ```
 
 ## ML training (optional)
 
-`main.py` fine-tunes BioMistral-7B with QLoRA on the QA datasets.
-Deps: root `requirements-ml.txt`. Artifacts land in `model/`.
+See `ml/src/training/train.py`; deps in `ml/requirements.txt`. Artifacts land in
+`ml/artifacts/` (gitignored).
 
-## Scripts worth knowing
+## Useful commands
 
-| Script | Purpose |
+| Command | Purpose |
 |---|---|
-| `backend_fastapi/scripts/create_chat_message_collections.py` | One-time per-message chat schema |
-| `backend_fastapi/scripts/migrate_chats_to_messages.py` | Migrates legacy JSON-blob chats |
-| `backend_fastapi/scripts/tighten_existing_permissions.py` | Locks down legacy world-readable data |
-| `health-chatbot-app/scripts/create-tables.js` | Appwrite DB/collections/bucket bootstrap |
+| `pytest tests/unit -q` (in apps/api) | Backend unit tests |
+| `npm run typecheck` / `lint` (in apps/web) | Frontend gates |
+| `python scripts/create_chat_message_collections.py` | Per-message chat schema |
+| `python scripts/migrate_chats_to_messages.py` | Migrate legacy chat blobs |
+| `python scripts/tighten_existing_permissions.py` | Lock down legacy Appwrite permissions |
+| `python reingest_documents.py --clear` | Rebuild vector index |
 
 ## Deployment notes
 
 - The backend is **stateful** (SQLite vector store, local uploads) — deploy to a
-  VM/container host (Railway, Fly.io, VPS), *not* Vercel serverless.
+  VM/container host (Railway, Fly.io, VPS) or the HF Space under `deploy/`;
+  *not* Vercel serverless.
 - Restrict the Google Maps key by HTTP referrer before going public.

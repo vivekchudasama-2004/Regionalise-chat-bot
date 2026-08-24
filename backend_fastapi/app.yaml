@@ -1,6 +1,0 @@
-runtime: python310
-
-entrypoint: gunicorn -w 2 -k uvicorn.workers.UvicornWorker main:app
-
-env_variables:
-  PORT: 8080

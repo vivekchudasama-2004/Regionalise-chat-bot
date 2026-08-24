@@ -1,0 +1,39 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target"
+        required: true
+        default: huggingface-space
+        type: choice
+        options:
+          - huggingface-space
+
+jobs:
+  huggingface-space:
+    if: github.event.inputs.target == 'huggingface-space'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Push apps/api + the Space wrapper to the Space repo.
+      # Requires: HF_TOKEN secret + HF_SPACE_REPO (e.g. user/health-api) secret.
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          WORK=$(mktemp -d)
+          cd "$WORK"
+          git init -b main
+          cp $GITHUB_WORKSPACE/deploy/huggingface-space/space.Dockerfile Dockerfile
+          cp $GITHUB_WORKSPACE/deploy/huggingface-space/README.md README.md
+          mkdir -p apps
+          cp -r $GITHUB_WORKSPACE/apps/api apps/api
+          rm -rf apps/api/.env apps/api/chroma_db apps/api/data/*.pdf
+          git add -A
+          git -c user.name=ci -c user.email=ci@local commit -m "deploy: $(git --git-dir=$GITHUB_WORKSPACE/.git log -1 --format=%h)"
+          git push --force "https://user:$HF_TOKEN@huggingface.co/spaces/$HF_SPACE_REPO" main

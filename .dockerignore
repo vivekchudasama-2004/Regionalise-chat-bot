@@ -1,0 +1,25 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+.venv
+.pytest_cache
+
+# Node
+node_modules
+.next
+apps/web/.next
+
+# Runtime state (mounted as volumes instead)
+apps/api/chroma_db
+apps/api/data/*.pdf
+apps/api/static/audio
+
+# Env & IDE
+.env
+.env.local
+.idea
+.vscode

@@ -1,0 +1,32 @@
+version: "3.9"
+
+# Local development orchestration for both apps.
+# Usage:  docker compose -f infra/docker-compose.yml up --build
+
+services:
+  api:
+    build:
+      context: ../apps/api
+    container_name: health-api
+    ports:
+      - "8001:8001"
+    env_file:
+      - ../apps/api/.env
+    volumes:
+      # Runtime state: vector index + uploaded CSVs + TTS audio
+      - ../apps/api/chroma_db:/app/chroma_db
+      - ../apps/api/data:/app/data
+      - ../apps/api/static:/app/static
+
+  web:
+    build:
+      context: ../apps/web
+    container_name: health-web
+    ports:
+      - "3000:3000"
+    environment:
+      # Browser-facing vars are baked at build time; pass them as build args
+      # or use next start with runtime env for a production image.
+      NEXT_PUBLIC_API_URL: http://localhost:8001/api
+    depends_on:
+      - api

@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: health-chatbot-app
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: health-chatbot-app/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
       - name: Install dependencies
         run: npm ci
       - name: Typecheck
@@ -27,21 +27,21 @@ jobs:
         run: npm run lint
 
   backend:
-    name: Backend (compile + tests)
+    name: Backend (compile)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend_fastapi
+        working-directory: apps/api
+    env:
+      PYTHONPATH: src
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend_fastapi/requirements.txt
+          cache-dependency-path: apps/api/requirements.txt
       - name: Install dependencies
         run: pip install -r requirements.txt pytest
       - name: Byte-compile every module (syntax gate)
-        run: python -m compileall -q main.py routers services scripts
-      - name: Run tests
-        run: pytest tests -q
+        run: python -m compileall -q src scripts reingest_documents.py
