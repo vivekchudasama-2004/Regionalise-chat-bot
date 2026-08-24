@@ -278,6 +278,19 @@ export default function HospitalsPage() {
         }
     };
 
+    // "Show more": prefer true Places pagination (next page of results);
+    // falls back to doubling the search radius when no more pages exist.
+    const handleLoadMore = () => {
+        const pagination = nextPageTokenRef.current;
+        if (pagination && pagination.hasNextPage) {
+            setSearching(true);
+            // Places API requires a ~2s pause between page requests
+            window.setTimeout(() => pagination.nextPage(), 300);
+        } else {
+            handleExpandRadius();
+        }
+    };
+
     const handleExpandRadius = () => {
         setRadius(r => Math.min(r * 2, 50000));
     };
@@ -457,7 +470,7 @@ export default function HospitalsPage() {
 
                                 {hospitals.length > 0 && (
                                     <button
-                                        onClick={handleExpandRadius}
+                                        onClick={handleLoadMore}
                                         className="w-full py-4 text-center text-sm font-medium text-slate-500 hover:text-teal-600 hover:bg-slate-100 dark:bg-slate-800 rounded-xl transition-colors border-t border-slate-200 dark:border-slate-800"
                                     >
                                         Show more locations
