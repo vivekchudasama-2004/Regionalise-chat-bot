@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -129,7 +129,7 @@ export default function Sidebar() {
                                 href={item.href}
                                 onClick={closeMobile}
                                 className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group ${isActive
-                                    ? 'bg-white dark:bg-white/10 text-teal-600 dark:text-white font-medium border border-slate-100 dark:border-white/5 shadow-sm'
+                                    ? 'bg-white dark:bg-white/10 text-teal-600 dark:text-white font-medium border border-slate-100 dark:border-white/5 shadow-sm shadow-teal-500/10 ring-1 ring-teal-500/20'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
                                     }`}
                             >
@@ -196,7 +196,7 @@ export default function Sidebar() {
                                 key={item.href}
                                 href={item.href}
                                 className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group ${isActive
-                                    ? 'bg-white dark:bg-white/10 text-teal-600 dark:text-white font-medium border border-slate-100 dark:border-white/5 shadow-sm'
+                                    ? 'bg-white dark:bg-white/10 text-teal-600 dark:text-white font-medium border border-slate-100 dark:border-white/5 shadow-sm shadow-teal-500/10 ring-1 ring-teal-500/20'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
                                     }`}
                             >

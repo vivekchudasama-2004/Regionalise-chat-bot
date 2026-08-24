@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,10 +8,10 @@ import {
     listSessions, createSession, deleteSession as storeDeleteSession,
     loadMessages, appendMessage, updateSessionTitle,
     type SessionMeta,
-} from '@/lib/chat-store';
-import Sidebar from '@/components/Sidebar';
+} from '@/lib/chat/store';
+import Sidebar from '@/components/layout/Sidebar';
 import { Send, Bot, User, Sparkles, Plus, Trash2, MessageSquare, Mic, Square, Volume2, Globe, ChevronDown, Check, Clock, Stethoscope, Heart, Brain } from 'lucide-react';
-import MessageRenderer from '@/components/MessageRenderer';
+import MessageRenderer from '@/components/chat/MessageRenderer';
 import toast from 'react-hot-toast';
 import { SkeletonChatMessage } from '@/components/ui/Skeleton';
 
@@ -56,14 +56,14 @@ interface Message {
 
 const INDIAN_LANGUAGES = [
     { code: 'en-IN', name: 'English', native: 'English' },
-    { code: 'hi-IN', name: 'Hindi', native: 'हिन्दी' },
-    { code: 'mr-IN', name: 'Marathi', native: 'मराठी' },
-    { code: 'gu-IN', name: 'Gujarati', native: 'ગુજરાતી' },
-    { code: 'ta-IN', name: 'Tamil', native: 'தமிழ்' },
-    { code: 'te-IN', name: 'Telugu', native: 'తెలుగు' },
-    { code: 'bn-IN', name: 'Bengali', native: 'বাংলা' },
-    { code: 'kn-IN', name: 'Kannada', native: 'ಕನ್ನಡ' },
-    { code: 'ml-IN', name: 'Malayalam', native: 'മലയാളം' },
+    { code: 'hi-IN', name: 'Hindi', native: 'à¤¹à¤¿à¤¨à¥à¤¦à¥€' },
+    { code: 'mr-IN', name: 'Marathi', native: 'à¤®à¤°à¤¾à¤ à¥€' },
+    { code: 'gu-IN', name: 'Gujarati', native: 'àª—à«àªœàª°àª¾àª¤à«€' },
+    { code: 'ta-IN', name: 'Tamil', native: 'à®¤à®®à®¿à®´à¯' },
+    { code: 'te-IN', name: 'Telugu', native: 'à°¤à±†à°²à±à°—à±' },
+    { code: 'bn-IN', name: 'Bengali', native: 'à¦¬à¦¾à¦‚à¦²à¦¾' },
+    { code: 'kn-IN', name: 'Kannada', native: 'à²•à²¨à³à²¨à²¡' },
+    { code: 'ml-IN', name: 'Malayalam', native: 'à´®à´²à´¯à´¾à´³à´‚' },
 ];
 
 export default function ChatPage() {
@@ -589,10 +589,10 @@ export default function ChatPage() {
                             </div>
                         ) : (!currentSession || messages.length === 0) ? (
                             <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
-                                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center mb-6 shadow-lg shadow-teal-500/25 animate-float">
+                                <div className="fx-orb w-20 h-20 rounded-3xl bg-gradient-to-br from-teal-500 to-electric-blue flex items-center justify-center mb-6 shadow-xl shadow-teal-500/30">
                                     <Sparkles className="w-10 h-10 text-white" />
                                 </div>
-                                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">{t('chat.welcome.title')}</h2>
+                                <h2 className="text-2xl font-bold mb-2"><span className="fx-gradient-text">{t('chat.welcome.title')}</span></h2>
                                 <p className="text-slate-500 dark:text-slate-400 mb-8">{t('chat.welcome.subtitle')}</p>
 
                                 <div className="flex flex-wrap justify-center gap-3">
@@ -600,7 +600,7 @@ export default function ChatPage() {
                                         <button
                                             key={idx}
                                             onClick={() => setInput(prompt)}
-                                            className="px-4 py-2.5 glass-card text-sm text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-500/30 transition-all duration-300"
+                                            className="px-4 py-2.5 glass-card text-sm text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-500/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-500/10 transition-all duration-300"
                                         >
                                             {prompt}
                                         </button>

@@ -1,4 +1,6 @@
-'use client';
+﻿'use client';
+
+import './OutbreakDashboard.css';
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -27,9 +29,9 @@ import {
     DeathsByStateChart
 } from './OutbreakCharts';
 import OutbreakTable from './OutbreakTable';
-import AlertSubscription from './AlertSubscription';
-import Sparkline, { generateWeeklyData } from './ui/Sparkline';
-import DateRangeFilter, { DateRange, getDefaultDateRange } from './ui/DateRangeFilter';
+import AlertSubscription from '../alerts/AlertSubscription';
+import Sparkline, { generateWeeklyData } from '../ui/Sparkline';
+import DateRangeFilter, { DateRange, getDefaultDateRange } from '../ui/DateRangeFilter';
 
 // Dynamic import for Leaflet (no SSR)
 const OutbreakMap = dynamic(() => import('./OutbreakMap'), {
@@ -293,7 +295,7 @@ export default function OutbreakDashboard() {
             </div>
 
             {/* Top 5 Hotspots */}
-            <div className="bg-white dark:bg-[#0c1424] p-5 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+            <div className="bg-white dark:bg-[#0c1424] p-5 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm animate-fade-in-up stagger-1">
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                     <div className="p-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg">
                         <Flame className="w-5 h-5" />
@@ -341,14 +343,14 @@ export default function OutbreakDashboard() {
             </div>
 
             {/* Interactive Map Section */}
-            <div className="bg-white dark:bg-[#0c1424] p-5 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+            <div className="bg-white dark:bg-[#0c1424] p-5 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm animate-fade-in-up stagger-2">
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-slate-900 dark:text-white">
                     <div className="p-1.5 bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 rounded-lg">
                         <MapPin className="w-5 h-5" />
                     </div>
                     Interactive Outbreak Map
                     <span className="ml-auto text-xs font-normal text-slate-500 dark:text-slate-400">
-                        🟢 Safe • 🟡 Low • 🟠 Medium • 🔴 High • ⚫ Critical
+                        ðŸŸ¢ Safe â€¢ ðŸŸ¡ Low â€¢ ðŸŸ  Medium â€¢ ðŸ”´ High â€¢ âš« Critical
                     </span>
                 </h3>
                 <OutbreakMap
@@ -380,7 +382,7 @@ export default function OutbreakDashboard() {
             </div>
 
             {/* Table View */}
-            <div className="h-[600px] animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
+            <div className="h-[600px] animate-fade-in-up stagger-5">
                 <OutbreakTable
                     data={tableData}
                     total={totalRecords}

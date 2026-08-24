@@ -1,4 +1,4 @@
-import { databases } from './appwrite';
+﻿import { databases } from '../appwrite/client';
 import { ID, Query, Permission, Role } from 'appwrite';
 
 /**
@@ -7,7 +7,7 @@ import { ID, Query, Permission, Role } from 'appwrite';
  * Sessions (title/userId/createdAt) live in the legacy session collections;
  * each individual message is its own document in a message collection.
  * This replaces rewriting an entire JSON history blob on every message
- * (race conditions between devices + O(n²) write amplification).
+ * (race conditions between devices + O(nÂ²) write amplification).
  */
 
 export const CHAT_DB_ID = '693718fa0035792b67ac';
@@ -48,7 +48,7 @@ function ownerPermissions(userId: string) {
     ];
 }
 
-/** List a user's chat sessions (metadata only — no message bodies). */
+/** List a user's chat sessions (metadata only â€” no message bodies). */
 export async function listSessions(kind: ChatKind, userId: string): Promise<SessionMeta[]> {
     const response = await databases.listDocuments(
         CHAT_DB_ID,

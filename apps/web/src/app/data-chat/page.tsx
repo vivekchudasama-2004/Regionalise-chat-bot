@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import ChartRenderer from '@/components/ChartRenderer';
-import { authedFetch } from '@/lib/api-auth';
+import ChartRenderer from '@/components/chat/ChartRenderer';
+import { authedFetch } from '@/lib/api/auth';
 
 export default function DataChatPage() {
     const [messages, setMessages] = useState<any[]>([]);
@@ -70,7 +70,7 @@ export default function DataChatPage() {
                     <ul className="space-y-2">
                         {files.map((file, idx) => (
                             <li key={idx} className="p-2 bg-white dark:bg-neutral-800 rounded text-sm text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-white/5 truncate" title={file.name}>
-                                📄 {file.name}
+                                ðŸ“„ {file.name}
                             </li>
                         ))}
                     </ul>

@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
+﻿import { NextRequest, NextResponse } from 'next/server';
+import { sql } from '@/lib/db/neon';
 
 // Helper to calculate ISO week number from a date
 function getISOWeek(date: Date): number {

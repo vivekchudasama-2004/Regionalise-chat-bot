@@ -1,11 +1,13 @@
-'use client';
+﻿'use client';
+
+import SpotlightCard from '@/components/ui/fx/SpotlightCard';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import Sidebar from '@/components/Sidebar';
-import { databases } from '@/lib/appwrite';
+import Sidebar from '@/components/layout/Sidebar';
+import { databases } from '@/lib/appwrite/client';
 import { Query } from 'appwrite';
 import {
     MessageSquare, FileText, MapPin, ArrowRight, TrendingUp, Sparkles, Clock
@@ -256,7 +258,7 @@ export default function DashboardPage() {
                         <div>
                             <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                 {greeting}
-                                <span className="inline-block animate-float text-2xl">👋</span>
+                                <span className="inline-block animate-float text-2xl">ðŸ‘‹</span>
                             </h1>
                             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{user?.displayName || 'User'}</p>
                         </div>
@@ -279,10 +281,7 @@ export default function DashboardPage() {
                             { label: t('dashboard.stats.reports'), value: stats.reports.value, icon: FileText, gradient: 'from-purple-500 to-pink-500', delta: `+${stats.reports.delta}`, color: '#a855f7' },
                             { label: t('dashboard.stats.hospitals'), value: stats.hospitals.value, icon: MapPin, gradient: 'from-teal-500 to-emerald-500', delta: `+${stats.hospitals.delta}`, color: '#14b8a6' }
                         ].map((stat, idx) => (
-                            <div
-                                key={idx}
-                                className="glass-card p-6 card-hover"
-                            >
+                            <SpotlightCard key={idx} className="glass-card p-6 card-hover rounded-2xl">
                                 <div className="flex items-start justify-between mb-4">
                                     <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${stat.gradient} flex items-center justify-center text-white shadow-lg`}>
                                         <stat.icon className="w-6 h-6" />
@@ -296,7 +295,7 @@ export default function DashboardPage() {
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{stat.label}</p>
                                 {/* Weekly trend chart hidden until real per-day history is tracked
                                     (the previous sparkline rendered Math.random() data). */}
-                            </div>
+                            </SpotlightCard>
                         ))}
                     </div>
 

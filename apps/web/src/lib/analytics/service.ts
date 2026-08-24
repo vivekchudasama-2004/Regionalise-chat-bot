@@ -1,4 +1,4 @@
-import { ActivityLog, AnalyticsData, AdminStats } from './admin-data';
+﻿import { ActivityLog, AnalyticsData, AdminStats } from './mock-data';
 
 const STORAGE_KEYS = {
     STATS: 'health_ai_stats',

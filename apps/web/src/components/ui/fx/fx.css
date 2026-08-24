@@ -1,0 +1,227 @@
+/* ============================================================
+   FX system — ReactBits-inspired effects, dependency-free.
+   All animations use transform/opacity/filter only (GPU-safe)
+   and are disabled under prefers-reduced-motion.
+   ============================================================ */
+
+/* ---------- GradientText (animated gradient headline) ---------- */
+.fx-gradient-text {
+  background: linear-gradient(90deg, #0d9488, #14b8a6, #06b6d4, #14b8a6, #0d9488);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-gradient-shift 8s ease infinite;
+}
+
+@keyframes fx-gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ---------- ShinyText (light sweep across text) ---------- */
+.fx-shiny {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-shiny::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.45) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: fx-shine 3.5s ease-in-out infinite;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+
+@keyframes fx-shine {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ---------- SpotlightCard (mouse-follow radial highlight) ---------- */
+.fx-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--fx-mx, 50%) var(--fx-my, 50%),
+    rgba(20, 184, 166, 0.14),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fx-spotlight:hover::before,
+.fx-spotlight:focus-within::before {
+  opacity: 1;
+}
+
+.fx-spotlight > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Aurora background (animated gradient blobs) ---------- */
+.fx-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.5;
+  animation: fx-aurora-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.fx-aurora-blob:nth-child(2) {
+  animation-duration: 24s;
+  animation-delay: -6s;
+}
+
+.fx-aurora-blob:nth-child(3) {
+  animation-duration: 30s;
+  animation-delay: -12s;
+}
+
+@keyframes fx-aurora-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60px, -40px) scale(1.15); }
+  100% { transform: translate(-40px, 50px) scale(0.95); }
+}
+
+/* ---------- Grid / squares background ---------- */
+.fx-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 40%, transparent 100%);
+}
+
+/* ---------- Reveal on scroll (AnimatedContent-style fade-up) ---------- */
+.fx-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--fx-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.fx-reveal.fx-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Marquee (infinite capability strip) ---------- */
+.fx-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.fx-marquee-track {
+  display: flex;
+  gap: 3rem;
+  width: max-content;
+  animation: fx-marquee-scroll 28s linear infinite;
+  will-change: transform;
+}
+
+.fx-marquee:hover .fx-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes fx-marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Glow button (CTA with shine sweep) ---------- */
+.fx-glow-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 30px -6px rgba(20, 184, 166, 0.5);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fx-glow-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
+}
+
+.fx-glow-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px -6px rgba(20, 184, 166, 0.65);
+}
+
+.fx-glow-btn:hover::before {
+  left: 130%;
+}
+
+/* ---------- Floating orb (hero/empty-state decoration) ---------- */
+.fx-orb {
+  animation: fx-orb-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes fx-orb-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(3deg); }
+}
+
+/* ---------- Pulse ring (badge dot / live indicator) ---------- */
+.fx-pulse-ring {
+  position: relative;
+}
+
+.fx-pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid rgba(20, 184, 166, 0.5);
+  animation: fx-pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes fx-pulse-ring {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* ---------- Reduced motion: disable everything ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fx-gradient-text { animation: none; }
+  .fx-shiny::after { animation: none; opacity: 0; }
+  .fx-aurora-blob { animation: none; }
+  .fx-marquee-track { animation: none; }
+  .fx-glow-btn::before { display: none; }
+  .fx-orb { animation: none; }
+  .fx-pulse-ring::after { animation: none; opacity: 0; }
+  .fx-reveal { opacity: 1; transform: none; transition: none; }
+}

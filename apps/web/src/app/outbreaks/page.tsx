@@ -1,6 +1,6 @@
-import Sidebar from '@/components/Sidebar';
-import OutbreakDashboard from '@/components/OutbreakDashboard';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
+﻿import Sidebar from '@/components/layout/Sidebar';
+import OutbreakDashboard from '@/components/outbreaks/OutbreakDashboard';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 export default function OutbreaksPage() {
     return (

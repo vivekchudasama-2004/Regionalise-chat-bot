@@ -1,10 +1,11 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { Mail, Lock, Loader2, Activity, ArrowRight, Shield } from 'lucide-react';
+import { AuroraBackground } from '@/components/ui/fx';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -34,11 +35,10 @@ export default function LoginPage() {
 
     return (
         <div className="min-h-screen bg-gradient-medical bg-grid-pattern flex items-center justify-center p-4 relative overflow-hidden">
-            {/* Animated Background Blobs */}
-            <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-[400px] h-[400px] bg-teal-400/20 dark:bg-teal-500/10 rounded-full blur-3xl animate-blob" />
-                <div className="absolute -bottom-40 -left-40 w-[400px] h-[400px] bg-cyan-400/20 dark:bg-cyan-500/10 rounded-full blur-3xl animate-blob animation-delay-2000" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-blue-400/10 dark:bg-blue-500/5 rounded-full blur-3xl animate-blob animation-delay-4000" />
+            {/* Aurora + grid background */}
+            <div className="absolute inset-0 -z-10 pointer-events-none">
+                <AuroraBackground variant="blue" />
+                <div className="absolute inset-0 fx-grid" />
             </div>
 
             {/* Back Button */}
@@ -67,7 +67,7 @@ export default function LoginPage() {
                     {/* Header */}
                     <div className="text-center mb-8">
                         <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-                            Welcome back
+                            Welcome <span className="fx-gradient-text">back</span>
                         </h1>
                         <p className="text-slate-500 dark:text-slate-400">
                             Enter your credentials to access your workspace.
@@ -113,7 +113,7 @@ export default function LoginPage() {
                                     onFocus={() => setFocusedField('password')}
                                     onBlur={() => setFocusedField(null)}
                                     className="input-field"
-                                    placeholder="••••••••"
+                                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                     required
                                 />
                         </div>
@@ -132,7 +132,7 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full btn-primary flex items-center justify-center gap-2 group"
+                            className="fx-glow-btn w-full btn-primary flex items-center justify-center gap-2 group rounded-xl"
                         >
                             {loading ? (
                                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -156,7 +156,7 @@ export default function LoginPage() {
                     </p>
                 </div>
 
-                {/* Trust Badges — factual claims only (no certifications held) */}
+                {/* Trust Badges â€” factual claims only (no certifications held) */}
                 <div className="animate-fade-in-up animation-delay-300 mt-8 flex justify-center items-center gap-6 text-xs text-slate-400">
                     <div className="flex items-center gap-1.5">
                         <Shield className="w-3.5 h-3.5" />

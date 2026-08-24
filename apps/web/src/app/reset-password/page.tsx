@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { account } from '@/lib/appwrite';
+import { account } from '@/lib/appwrite/client';
 
 type Mode = 'request' | 'complete';
 
@@ -19,7 +19,7 @@ export default function ResetPasswordPage() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    // Password recovery links land here with ?userId=&secret= — switch to
+    // Password recovery links land here with ?userId=&secret= â€” switch to
     // the "set a new password" step when they're present.
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -50,7 +50,7 @@ export default function ResetPasswordPage() {
         }
     };
 
-    // Step 2: complete recovery — set the new password
+    // Step 2: complete recovery â€” set the new password
     const handleComplete = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');

@@ -1,21 +1,23 @@
-'use client';
+﻿'use client';
+
+import './page.css';
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '@/components/layout/Sidebar';
 import {
     MessageSquare, Send, Plus, MoreVertical, Search,
     Mic, Bot, User as UserIcon, Trash2, Sparkles, Square, Volume2, AlertCircle, Loader2, Check, ChevronDown
 } from 'lucide-react';
-import { AnalyticsService } from '@/lib/analytics';
-import MessageRenderer from '@/components/MessageRenderer';
+import { AnalyticsService } from '@/lib/analytics/service';
+import MessageRenderer from '@/components/chat/MessageRenderer';
 import {
     listSessions, createSession, deleteSession as storeDeleteSession,
     loadMessages, appendMessage, updateSessionTitle,
     type SessionMeta,
-} from '@/lib/chat-store';
+} from '@/lib/chat/store';
 
 interface Message {
     role: 'user' | 'assistant';
@@ -103,7 +105,7 @@ export default function RegionalChatPage() {
         return () => { cancelled = true; };
     }, [user, currentSessionId]);
 
-    // Auth redirect (in an effect — never during render)
+    // Auth redirect (in an effect â€” never during render)
     useEffect(() => {
         if (!authLoading && !user) {
             router.push('/login');
@@ -424,15 +426,15 @@ export default function RegionalChatPage() {
 
     // Filter valid languages for dropdown
     const languages = [
-        { code: 'en-IN', name: 'English', flag: '🇬🇧' },
-        { code: 'hi-IN', name: 'Hindi', flag: '🇮🇳' },
-        { code: 'ta-IN', name: 'Tamil', flag: '🇮🇳' },
-        { code: 'te-IN', name: 'Telugu', flag: '🇮🇳' },
-        { code: 'bn-IN', name: 'Bengali', flag: '🇮🇳' },
-        { code: 'kn-IN', name: 'Kannada', flag: '🇮🇳' },
-        { code: 'ml-IN', name: 'Malayalam', flag: '🇮🇳' },
-        { code: 'mr-IN', name: 'Marathi', flag: '🇮🇳' },
-        { code: 'gu-IN', name: 'Gujarati', flag: '🇮🇳' },
+        { code: 'en-IN', name: 'English', flag: 'ðŸ‡¬ðŸ‡§' },
+        { code: 'hi-IN', name: 'Hindi', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'ta-IN', name: 'Tamil', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'te-IN', name: 'Telugu', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'bn-IN', name: 'Bengali', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'kn-IN', name: 'Kannada', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'ml-IN', name: 'Malayalam', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'mr-IN', name: 'Marathi', flag: 'ðŸ‡®ðŸ‡³' },
+        { code: 'gu-IN', name: 'Gujarati', flag: 'ðŸ‡®ðŸ‡³' },
     ];
 
     return (
@@ -614,8 +616,8 @@ export default function RegionalChatPage() {
                                 <div className="chat-bubble-ai">
                                     <div className="flex space-x-1.5">
                                         <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce"></div>
-                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
-                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
+                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce typing-dot-2"></div>
+                                        <div className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-bounce typing-dot-3"></div>
                                     </div>
                                 </div>
                             </div>

@@ -1,11 +1,11 @@
-'use client';
+﻿'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { account, avatars } from '@/lib/appwrite';
+import { account, avatars } from '@/lib/appwrite/client';
 import { User } from '@/types';
 import { useRouter } from 'next/navigation';
 import { ID } from 'appwrite';
-import { apiClient } from '@/lib/api-client';
+import { apiClient } from '@/lib/api/client';
 
 interface AuthContextType {
     user: User | null;

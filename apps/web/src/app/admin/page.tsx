@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -46,9 +46,9 @@ import {
     Cell,
     Legend
 } from 'recharts';
-import { AnalyticsService } from '@/lib/analytics';
-import { authedFetch, getAuthHeaders } from '@/lib/api-auth';
-import { fetchJSONCached } from '@/lib/request-cache';
+import { AnalyticsService } from '@/lib/analytics/service';
+import { authedFetch, getAuthHeaders } from '@/lib/api/auth';
+import { fetchJSONCached } from '@/lib/api/cache';
 import UserTable from '@/components/admin/UserTable';
 import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
@@ -462,7 +462,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <p className="text-sm text-neutral-400 font-medium">Total Users</p>
                                     <p className="text-3xl font-bold text-white mt-2">{stats.totalUsers.toLocaleString()}</p>
-                                    {/* Weekly delta hidden — the previous "+12%" was hardcoded, not measured. */}
+                                    {/* Weekly delta hidden â€” the previous "+12%" was hardcoded, not measured. */}
                                 </div>
                                 <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
                                     <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">

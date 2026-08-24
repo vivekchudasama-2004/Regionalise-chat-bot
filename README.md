@@ -16,6 +16,9 @@ apps/
     scripts/           schema setup, migrations, permission tightening, seed/test utilities
     tests/             unit (+ future integration)
   web/                 Next.js 16 frontend (App Router)
+    src/lib/           api/(client·auth·cache·server) · appwrite/ · chat/ · analytics/ · db/ · i18n/(+locales/) · utils
+    src/components/    layout/ · chat/ · outbreaks/ · admin/ · auth/ · alerts/ · onboarding/ · errors/ · ui/
+    src/app/           route folders; co-located page.css where static styles exist
 ml/
   src/training         BioMistral QLoRA fine-tune (train.py)
   src/evaluation       model evaluation
@@ -27,6 +30,11 @@ infra/docker-compose.yml    local dev orchestration
 docs/                  architecture, rag, setup guides, project analysis
 scripts/               setup.ps1 / start-dev.ps1
 ```
+
+Styling convention: Tailwind utilities in `className` (design system in
+`globals.css`); any static `style={{}}` values live in co-located `.css` files.
+Inline styles that remain are dynamic values (progress %, per-item delays) or
+recharts component props (`contentStyle`), which only accept JS objects.
 
 - **Auth & data:** Appwrite (email OTP signup; chats stored one-message-per-document)
 - **LLM:** `lightning-ai/llama-3.3-70b` via OpenAI-compatible endpoint

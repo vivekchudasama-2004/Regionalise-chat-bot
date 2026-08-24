@@ -1,4 +1,4 @@
-import { account } from './appwrite';
+﻿import { account } from '../appwrite/client';
 
 // Appwrite JWTs are valid for 15 minutes; refresh the cached token after 10.
 const JWT_TTL_MS = 10 * 60 * 1000;

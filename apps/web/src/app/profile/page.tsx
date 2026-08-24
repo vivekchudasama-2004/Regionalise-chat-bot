@@ -4,11 +4,11 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { LANGUAGES, Language } from '@/lib/translations';
+import { LANGUAGES, Language } from '@/lib/i18n/translations';
 import { useRouter } from 'next/navigation';
 import { User, Moon, Sun, Save, Loader2, Camera, Globe, Check, Palette, Eye, Zap } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import { account, storage } from '@/lib/appwrite';
+import Sidebar from '@/components/layout/Sidebar';
+import { account, storage } from '@/lib/appwrite/client';
 import { ID } from 'appwrite';
 import { useAccessibility } from '@/components/ui/AccessibilityProvider';
 

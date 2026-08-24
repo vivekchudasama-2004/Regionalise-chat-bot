@@ -1,4 +1,6 @@
-'use client';
+﻿'use client';
+
+import './OutbreakMap.css';
 
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
@@ -232,10 +234,9 @@ export default function OutbreakMap({ stateData, onStateClick }: OutbreakMapProp
             <MapContainer
                 center={[22.5937, 78.9629]}
                 zoom={4.5}
-                className="h-full w-full"
+                className="h-full w-full map-bg"
                 zoomControl={true}
                 scrollWheelZoom={true}
-                style={{ background: isDark ? '#0f172a' : '#f1f5f9' }}
             >
                 <MapBounds />
                 <TileLayer

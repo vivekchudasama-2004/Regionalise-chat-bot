@@ -1,4 +1,6 @@
-'use client';
+﻿'use client';
+
+import './AdminMap.css';
 
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
@@ -39,9 +41,8 @@ export default function AdminMap({ data, isDark = true }: AdminMapProps) {
             <MapContainer
                 center={[20.5937, 78.9629]} // India Center
                 zoom={4}
-                className="h-full w-full"
+                className="h-full w-full map-bg"
                 scrollWheelZoom={false}
-                style={{ background: isDark ? '#0f172a' : '#f1f5f9' }}
             >
                 <TileLayer
                     attribution='&copy; <a href="https://carto.com/">CARTO</a>'

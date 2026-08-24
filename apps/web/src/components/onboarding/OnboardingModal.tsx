@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { LANGUAGES, Language } from '@/lib/translations';
+import { LANGUAGES, Language } from '@/lib/i18n/translations';
 import { Sparkles, Check, Loader2, X } from 'lucide-react';
 
 export default function OnboardingModal() {

@@ -1,4 +1,6 @@
-'use client';
+﻿'use client';
+
+import './Skeleton.css';
 
 import { cn } from '@/lib/utils';
 
@@ -74,7 +76,7 @@ export function SkeletonChatMessage({ isUser = false }: { isUser?: boolean }) {
     return (
         <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'}`}>
             {!isUser && <Skeleton variant="circular" width={36} height={36} />}
-            <div className="space-y-2" style={{ maxWidth: '400px' }}>
+            <div className="space-y-2 skeleton-demo-row">
                 <Skeleton variant="card" height={60} width={300} />
             </div>
             {isUser && <Skeleton variant="circular" width={36} height={36} />}

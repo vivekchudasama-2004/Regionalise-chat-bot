@@ -1,11 +1,11 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import Sidebar from '@/components/Sidebar';
-import { databases } from '@/lib/appwrite';
+import Sidebar from '@/components/layout/Sidebar';
+import { databases } from '@/lib/appwrite/client';
 import { Query } from 'appwrite';
 import {
     MessageSquare, FileText, Clock, ArrowLeft, Filter

@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
-import { DEFAULT_MESSAGES, loadLocale, Language, TranslationKey, Messages } from '@/lib/translations';
+import { DEFAULT_MESSAGES, loadLocale, Language, TranslationKey, Messages } from '@/lib/i18n/translations';
 
 interface LanguageContextType {
     language: Language;
