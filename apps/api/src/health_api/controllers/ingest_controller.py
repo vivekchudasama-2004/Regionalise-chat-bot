@@ -1,6 +1,8 @@
-﻿from fastapi import UploadFile, File, HTTPException
-from health_api.services.rag.pipeline import ingest_document
-from health_api.core.security import get_current_user, require_admin
+﻿from fastapi import UploadFile, File, HTTPException, BackgroundTasks
+from fastapi.concurrency import run_in_threadpool
+from health_api.services.rag.pipeline import ingest_document_sync
+from health_api.services.rag import ingest_state
+from health_api.services.rag import ingest_jobs
 import shutil
 import os
 from typing import List
@@ -12,6 +14,96 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 UPLOAD_DIR = str((BASE_DIR / "data").resolve())
 
 ALLOWED_EXTENSIONS = {"pdf", "txt", "csv"}
+
+# Reject oversized files BEFORE writing them to disk — protects the disk from
+# a multi-GB body and the embedding pipeline from pathological inputs.
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+# Stream in 1MB chunks so the size cap holds even when file.size is missing.
+_COPY_CHUNK = 1 << 20
+
+
+def _sniff_content(file_path: str, extension: str) -> bool:
+    """Magic-byte / content check so a renamed payload can't pass as .pdf/.txt.
+
+    - PDF must start with '%PDF-'
+    - TXT/CSV must decode as UTF-8 (with NUL-byte rejection to catch binaries)
+    """
+    try:
+        if extension == "pdf":
+            with open(file_path, "rb") as f:
+                return f.read(5) == b"%PDF-"
+
+        # Text formats: reject NULs, then require decodable text.
+        size = os.path.getsize(file_path)
+        with open(file_path, "rb") as f:
+            sample = f.read(min(size, 1 << 20))  # first 1MB is enough
+        if b"\x00" in sample:
+            return False
+        try:
+            sample.decode("utf-8")
+            return True
+        except UnicodeDecodeError:
+            return False
+    except OSError:
+        return False
+
+
+def _save_with_cap(upload_file: UploadFile, file_path: str) -> int:
+    """Stream the upload to disk enforcing MAX_UPLOAD_BYTES.
+
+    Returns bytes written; raises HTTP 413 past the cap (partial file removed).
+    """
+    written = 0
+    try:
+        with open(file_path, "wb") as buffer:
+            while True:
+                chunk = upload_file.file.read(_COPY_CHUNK)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="File exceeds 10 MB limit")
+                buffer.write(chunk)
+    except HTTPException:
+        _remove_quiet(file_path)
+        raise
+    except Exception:
+        _remove_quiet(file_path)
+        raise
+    return written
+
+
+def _remove_quiet(path: str) -> None:
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
+def _ingest_with_dedup(file_path: str) -> dict:
+    """Blocking dedup gate around ingestion (runs off the event loop).
+
+    sha256(file bytes) vs. the sidecar map:
+    - identical  → skip entirely (no embedding cost, no duplicate chunks)
+    - changed/new → purge existing chunks for this filename, ingest fresh,
+      record the new hash. Purging on first-seen too is deliberate: it also
+      cleans up legacy duplicates created before the sidecar existed.
+    """
+    filename = os.path.basename(file_path)
+    digest = ingest_state.file_sha256(file_path)
+
+    if ingest_state.load_hashes().get(filename) == digest:
+        return {"status": "skipped", "reason": "Identical copy already ingested"}
+
+    ingest_state.purge_file_chunks(filename)
+    num_chunks = ingest_document_sync(file_path)
+
+    hashes = ingest_state.load_hashes()
+    hashes[filename] = digest
+    ingest_state.save_hashes(hashes)
+    return {"status": "success", "chunks": num_chunks}
 
 
 def _safe_join(directory: str, filename: str) -> str:
@@ -35,13 +127,20 @@ def _safe_join(directory: str, filename: str) -> str:
     return path
 
 
-async def upload_document(files: List[UploadFile] = File(...)):
+async def upload_document(
+    files: List[UploadFile] = File(...),
+    background_tasks: BackgroundTasks = None,
+):
     """
-    Upload multiple documents (PDF, TXT, CSV).
-    - PDF/TXT: Ingested into Vector Store.
-    - CSV: Saved for Data Analysis.
-    Requires admin role.
+    Upload multiple documents (PDF, TXT, CSV). Requires admin role.
+    - PDF/TXT: enqueued into the vector store as background jobs.
+    - CSV: saved immediately for data analysis.
+
+    Returns job ids right away; poll GET /api/ingest/jobs/{job_id} for status.
     """
+    if background_tasks is None:  # direct/test invocation without DI
+        background_tasks = BackgroundTasks()
+
     if not os.path.exists(UPLOAD_DIR):
         os.makedirs(UPLOAD_DIR)
 
@@ -62,22 +161,53 @@ async def upload_document(files: List[UploadFile] = File(...)):
             continue
 
         try:
-            # Save file locally
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+            # Cheap pre-check before touching disk (SpoolingFile reports size
+            # once the form is parsed; absent on some clients → chunk cap still applies).
+            if getattr(file, "size", None) and file.size > MAX_UPLOAD_BYTES:
+                results.append({"filename": original_name, "status": "skipped", "reason": "File exceeds 10 MB limit"})
+                continue
+
+            _save_with_cap(file, file_path)
+
+            # Content sniffing: a renamed .exe must not become knowledge-base.pdf
+            if not _sniff_content(file_path, file_extension):
+                _remove_quiet(file_path)
+                results.append({"filename": original_name, "status": "skipped", "reason": "File content does not match its extension"})
+                continue
 
             if file_extension == "csv":
                 results.append({"filename": original_name, "status": "success", "type": "csv", "message": "Saved for analysis"})
-            else:
-                # Ingest PDF/TXT into Vector Store
-                num_chunks = await ingest_document(file_path)
-                results.append({"filename": original_name, "status": "success", "type": "text", "chunks": num_chunks})
+                continue
 
+            # PDF/TXT → background ingestion job; response returns immediately.
+            job_id = ingest_jobs.create_job(os.path.basename(file_path))
+            background_tasks.add_task(
+                ingest_jobs.run_ingest_job,
+                job_id,
+                file_path,
+                lambda p=file_path: _ingest_with_dedup(p),
+            )
+            results.append({
+                "filename": original_name,
+                "status": "queued",
+                "type": "text",
+                "job_id": job_id,
+            })
+
+        except HTTPException as exc:
+            results.append({"filename": original_name, "status": "skipped", "reason": exc.detail})
         except Exception as e:
             print(f"Upload error for {original_name}: {e}")
             results.append({"filename": original_name, "status": "error", "error": "Failed to process file"})
 
-    return {"message": f"Processed {len(files)} files", "results": results}
+    return {"message": f"Queued {len(files)} files", "results": results}
+
+async def get_job_status(job_id: str):
+    """Poll an ingestion job created by /upload."""
+    job = ingest_jobs.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Unknown job id")
+    return job
 
 async def list_files():
     """List all uploaded files."""
@@ -113,6 +243,10 @@ async def delete_file(filename: str):
 
     try:
         os.remove(file_path)
+        # Remove the file's vectors and hash entry so a future re-upload of the
+        # same name ingests cleanly instead of colliding with stale state.
+        await run_in_threadpool(ingest_state.purge_file_chunks, os.path.basename(file_path))
+        ingest_state.forget_file(os.path.basename(file_path))
         return {"message": f"File {os.path.basename(file_path)} deleted successfully"}
     except Exception as e:
         print(f"Delete error for {filename}: {e}")

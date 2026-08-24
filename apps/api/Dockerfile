@@ -20,4 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 EXPOSE 8001
-CMD ["uvicorn", "health_api.main:app", "--host", "0.0.0.0", "--port", "8001"]
+# 2 workers: one slow LLM stream can't starve other requests.
+# (Per-process caches — DF_CACHE, query cache, rate limiter — are per worker;
+# acceptable tradeoff until a shared store is warranted.)
+CMD ["uvicorn", "health_api.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]

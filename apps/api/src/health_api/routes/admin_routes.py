@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from health_api.controllers import admin_controller
+from health_api.controllers import admin_controller, chat_controller
 from health_api.core.security import require_admin
 
 # Every /api/admin/* endpoint requires a verified Appwrite JWT belonging to a
@@ -25,3 +25,6 @@ router.add_api_route("/analytics/users", admin_controller.get_analytics_users_de
 router.add_api_route("/analytics/heatmap", admin_controller.get_analytics_heatmap, methods=["GET"])
 router.add_api_route("/analytics/insights", admin_controller.get_analytics_insights, methods=["GET"])
 router.add_api_route("/analytics/effectiveness", admin_controller.get_analytics_effectiveness, methods=["GET"])
+
+# Answer feedback (thumbs up/down captured from /api/chat/feedback)
+router.add_api_route("/feedback/summary", chat_controller.feedback_summary, methods=["GET"])

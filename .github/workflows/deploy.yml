@@ -6,20 +6,23 @@ on:
       target:
         description: "Deploy target"
         required: true
-        default: huggingface-space
+        default: huggingface-api
         type: choice
         options:
-          - huggingface-space
+          - huggingface-api
 
 jobs:
-  huggingface-space:
-    if: github.event.inputs.target == 'huggingface-space'
+  # Backend → Hugging Face Space (Gradio SDK — free tier: ZeroGPU hardware).
+  # Frontend deploys separately: connect the repo to Vercel with root
+  # directory apps/web (see deploy/huggingface-space/README.md).
+  huggingface-api:
+    if: github.event.inputs.target == 'huggingface-api'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Push apps/api + the Space wrapper to the Space repo.
-      # Requires: HF_TOKEN secret + HF_SPACE_REPO (e.g. user/health-api) secret.
-      - name: Push to Hugging Face Space
+      # Requires GitHub secrets: HF_TOKEN (write token) + HF_SPACE_REPO
+      # (e.g. vivek-chudasama/health-api).
+      - name: Push backend to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
@@ -29,11 +32,17 @@ jobs:
           WORK=$(mktemp -d)
           cd "$WORK"
           git init -b main
-          cp $GITHUB_WORKSPACE/deploy/huggingface-space/space.Dockerfile Dockerfile
-          cp $GITHUB_WORKSPACE/deploy/huggingface-space/README.md README.md
-          mkdir -p apps
-          cp -r $GITHUB_WORKSPACE/apps/api apps/api
-          rm -rf apps/api/.env apps/api/chroma_db apps/api/data/*.pdf
+          # Space metadata (sdk: gradio) + entrypoint + deps
+          cp $GITHUB_WORKSPACE/deploy/huggingface-space/api.readme.md README.md
+          cp $GITHUB_WORKSPACE/deploy/huggingface-space/app.py app.py
+          cp $GITHUB_WORKSPACE/apps/api/requirements.txt requirements.txt
+          printf '\n# Gradio SDK runtime\ngradio>=5.0.0\n' >> requirements.txt
+          # Mirror apps/api layout: src/ + data/ (path resolution relies on
+          # parents[3] == repo root, see health_api/db/chroma.py).
+          mkdir -p src data
+          cp -r $GITHUB_WORKSPACE/apps/api/src/health_api src/health_api
+          cp -r $GITHUB_WORKSPACE/apps/api/data/. data/ 2>/dev/null || true
+          find . -name __pycache__ -type d -exec rm -rf {} + || true
           git add -A
           git -c user.name=ci -c user.email=ci@local commit -m "deploy: $(git --git-dir=$GITHUB_WORKSPACE/.git log -1 --format=%h)"
           git push --force "https://user:$HF_TOKEN@huggingface.co/spaces/$HF_SPACE_REPO" main

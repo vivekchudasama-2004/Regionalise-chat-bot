@@ -44,20 +44,45 @@ recharts component props (`contentStyle`), which only accept JS objects.
 
 ## Running locally
 
-### Backend (apps/api)
+No Docker required — plain Python + Node.
+
+### Install dependencies
+
+Backend (`apps/api`, Python 3.11+):
 
 ```powershell
 cd apps/api
 python -m venv .venv
 .venv\Scripts\activate
+pip install --upgrade pip
 pip install -r requirements.txt pytest
+```
+
+Frontend (`apps/web`, Node.js 20+):
+
+```powershell
+cd apps/web
+npm install
+```
+
+Optional (ML training only): `pip install -r ml/requirements.txt`.
+
+### Quick start (both apps)
+
+```powershell
+powershell -File scripts/setup.ps1     # one-time: venvs, deps, .env files
+powershell -File scripts/start-dev.ps1 # opens API :8001 + Web :3000
+```
+
+### Backend (apps/api) — http://127.0.0.1:8001/docs
+
+```powershell
+cd apps/api
+.venv\Scripts\activate
 Copy-Item .env.example .env      # fill in real values
 $env:PYTHONPATH = "src"
 uvicorn health_api.main:app --port 8001 --reload
 ```
-
-Or everything at once: `powershell -File scripts/setup.ps1` then `scripts/start-dev.ps1`.
-Docker alternative: `docker compose -f infra/docker-compose.yml up --build`.
 
 System deps: [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) for image reports.
 
@@ -65,7 +90,7 @@ The RAG index (`apps/api/chroma_db/`) is built from documents — see
 `knowledge-base/README.md`. `apps/api/data/hospital_data.csv` must exist for
 the hospitals API (kept out of git).
 
-### Frontend (apps/web)
+### Frontend (apps/web) — http://localhost:3000
 
 ```powershell
 cd apps/web
@@ -93,7 +118,11 @@ See `ml/src/training/train.py`; deps in `ml/requirements.txt`. Artifacts land in
 
 ## Deployment notes
 
-- The backend is **stateful** (SQLite vector store, local uploads) — deploy to a
-  VM/container host (Railway, Fly.io, VPS) or the HF Space under `deploy/`;
-  *not* Vercel serverless.
+- Free-tier setup (HF moved Gradio/Docker Spaces behind PRO, 2026-07): backend
+  → HF **Gradio SDK Space** via `.github/workflows/deploy.yml` (needs `HF_TOKEN`
+  + `HF_SPACE_REPO` secrets); frontend → **Vercel** (root dir `apps/web`).
+  See `deploy/huggingface-space/README.md`.
+- The backend is **stateful** (ChromaDB index, local uploads) — Space disk is
+  ephemeral, so re-ingest after deploys or use persistent storage. Do *not*
+  host the backend on Vercel serverless.
 - Restrict the Google Maps key by HTTP referrer before going public.

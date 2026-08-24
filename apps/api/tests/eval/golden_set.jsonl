@@ -1,0 +1,30 @@
+{"id": 1, "question": "Is a doctor required to notify a TB case if the laboratory already notified it?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["notify", "notification", "practitioner"]}
+{"id": 2, "question": "What is the primary diagnostic test for presumptive TB?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["cbnaat", "truenat", "molecular"]}
+{"id": 3, "question": "How long is the standard treatment for drug-sensitive TB?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["6 months", "six months", "intensive phase"]}
+{"id": 4, "question": "What is the intensive phase duration in TB treatment?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["2 months", "two months", "intensive"]}
+{"id": 5, "question": "Is chest X-ray used as a screening or diagnostic tool for TB?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["screening", "x-ray"]}
+{"id": 6, "question": "Where must every TB case be notified?", "type": "document", "source_hint": "tb_guidelines.txt", "expect_any": ["public health authority", "nikshay", "local"]}
+{"id": 7, "question": "What are the symptoms of dengue fever?", "type": "general", "source_hint": null, "expect_any": ["fever", "headache", "rash", "platelet"]}
+{"id": 8, "question": "How is cholera transmitted?", "type": "document", "source_hint": "Cholera", "expect_any": ["water", "contaminated", "faecal", "fecal"]}
+{"id": 9, "question": "What is the treatment approach for Nipah virus disease?", "type": "document", "source_hint": "Nipah", "expect_any": ["supportive", "no specific", "treatment"]}
+{"id": 10, "question": "What are the early symptoms of Zika virus disease?", "type": "document", "source_hint": "Zika", "expect_any": ["fever", "rash", "conjunctivitis", "joint"]}
+{"id": 11, "question": "How does Ebola virus spread?", "type": "document", "source_hint": "Ebola", "expect_any": ["body fluids", "bodily fluids", "contact"]}
+{"id": 12, "question": "What causes scrub typhus and how is it spread?", "type": "document", "source_hint": "Scrub", "expect_any": ["mite", "orientia", "bite"]}
+{"id": 13, "question": "What are the symptoms of avian influenza H5N1 in humans?", "type": "document", "source_hint": "Avian", "expect_any": ["fever", "respiratory", "cough"]}
+{"id": 14, "question": "Which mosquito spreads dengue?", "type": "general", "source_hint": null, "expect_any": ["aedes"]}
+{"id": 15, "question": "What is the recommended treatment for hypertension?", "type": "document", "source_hint": "Hypertension", "expect_any": ["lifestyle", "salt", "blood pressure", "medicine"]}
+{"id": 16, "question": "What lifestyle changes help control diabetes?", "type": "document", "source_hint": "Diabetes", "expect_any": ["diet", "exercise", "physical activity"]}
+{"id": 17, "question": "What vaccines are given under the Universal Immunization Programme?", "type": "document", "source_hint": "Universal Immunization", "expect_any": ["bcg", "polio", "measles", "dpt"]}
+{"id": 18, "question": "How can mpox be prevented?", "type": "document", "source_hint": "Mpox", "expect_any": ["contact", "isolation", "hygiene"]}
+{"id": 19, "question": "What is foodborne disease and what are common causes?", "type": "document", "source_hint": "Food-borne", "expect_any": ["contaminated", "food", "bacteria", "pathogen"]}
+{"id": 20, "question": "How many TB cases were reported this week?", "type": "document", "source_hint": "wk", "expect_any": ["case", "week", "report"]}
+{"id": 21, "question": "What are the guidelines for adult immunization in India?", "type": "document", "source_hint": "Adult-Immunization", "expect_any": ["vaccine", "adult", "immunization"]}
+{"id": 22, "question": "What are the symptoms of fluorosis?", "type": "document", "source_hint": "Fluorosis", "expect_any": ["fluoride", "teeth", "bone", "joint"]}
+{"id": 23, "question": "How is cystic echinococcosis related to dogs?", "type": "document", "source_hint": "Glanders", "expect_any": ["glanders", "equine", "horses", "animals"]}
+{"id": 24, "question": "What should be done during a Kysanur forest disease outbreak?", "type": "document", "source_hint": "Kyasanur", "expect_any": ["tick", "monkey", "vaccination", "forest"]}
+{"id": 25, "question": "What is primary amoebic meningoencephalitis?", "type": "document", "source_hint": "Amoebic", "expect_any": ["naegleria", "amoeba", "water", "brain"]}
+{"id": 26, "question": "How is COVID-19 associated mucormycosis treated?", "type": "document", "source_hint": "Mucormycosis", "expect_any": ["amphotericin", "antifungal", "surgical"]}
+{"id": 27, "question": "Find hospitals near me with emergency services.", "type": "data", "source_hint": null, "expect_any": []}
+{"id": 28, "question": "Show me a chart of disease outbreaks.", "type": "data", "source_hint": null, "expect_any": []}
+{"id": 29, "question": "What is CCHF and how does it spread to humans?", "type": "document", "source_hint": "CCHF", "expect_any": ["tick", "livestock", "Crimean Congo"]}
+{"id": 30, "question": "What are the symptoms and prevention of hand foot and mouth disease?", "type": "document", "source_hint": "Hand-Foot", "expect_any": ["rash", "mouth", "fever", "hand"]}

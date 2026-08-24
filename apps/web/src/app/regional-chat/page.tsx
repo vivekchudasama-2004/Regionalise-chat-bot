@@ -9,7 +9,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import Sidebar from '@/components/layout/Sidebar';
 import {
     MessageSquare, Send, Plus, MoreVertical, Search,
-    Mic, Bot, User as UserIcon, Trash2, Sparkles, Square, Volume2, AlertCircle, Loader2, Check, ChevronDown
+    Mic, Bot, User as UserIcon, Trash2, Sparkles, Square, Volume2, AlertCircle, Loader2, Check, ChevronDown, FileText
 } from 'lucide-react';
 import { AnalyticsService } from '@/lib/analytics/service';
 import MessageRenderer from '@/components/chat/MessageRenderer';
@@ -19,10 +19,17 @@ import {
     type SessionMeta,
 } from '@/lib/chat/store';
 
+interface SourceRef {
+    label: string;
+    file: string | null;
+    page: number | null;
+}
+
 interface Message {
     role: 'user' | 'assistant';
     content: string;
     originalContent?: string; // For restoring after translation
+    sources?: SourceRef[]; // Document citations returned by the RAG API
     timestamp: number;
 }
 
@@ -383,7 +390,8 @@ export default function RegionalChatPage() {
             if (!contentType.includes('text/event-stream')) {
                 const data = await response.json();
                 currentMessages = [...currentMessages, {
-                    role: 'assistant', content: data.message || '', timestamp: Date.now()
+                    role: 'assistant', content: data.message || '', timestamp: Date.now(),
+                    sources: Array.isArray(data.sources) ? data.sources : undefined,
                 } as Message];
                 setMessages(currentMessages);
                 await appendMessage('regional', sessionId, user.uid, currentMessages[currentMessages.length - 1]).catch(() => {});
@@ -420,6 +428,12 @@ export default function RegionalChatPage() {
                                 // Progressive UI update for the streaming bubble
                                 setMessages(prev => prev.map((m, i) =>
                                     i === aiIndex ? { ...m, content: full } : m
+                                ));
+                            }
+                            if (evt.done && Array.isArray(evt.sources)) {
+                                // Citations arrive on the final frame
+                                setMessages(prev => prev.map((m, i) =>
+                                    i === aiIndex ? { ...m, sources: evt.sources } : m
                                 ));
                             }
                         } catch {
@@ -635,6 +649,22 @@ export default function RegionalChatPage() {
                                                 </button>
                                             )}
                                         </div>
+
+                                        {/* Document citations */}
+                                        {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5 px-1">
+                                                <FileText className="w-3 h-3 text-slate-400 dark:text-slate-500 flex-shrink-0" />
+                                                {msg.sources.map((src, srcIdx) => (
+                                                    <span
+                                                        key={srcIdx}
+                                                        className="text-[10px] font-mono bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded px-1.5 py-0.5 text-slate-500 dark:text-slate-400"
+                                                        title={`Source: ${src.file || 'knowledge base'}${src.page ? `, page ${src.page}` : ''}`}
+                                                    >
+                                                        {src.label}{src.file ? ` · ${src.file}` : ''}{src.page ? ` p.${src.page}` : ''}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
                                         <span className="text-[10px] text-slate-400 mt-1.5 px-1 self-end font-mono">
                                             {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>

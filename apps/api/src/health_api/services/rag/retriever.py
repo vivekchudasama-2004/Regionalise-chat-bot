@@ -35,7 +35,11 @@ def _tokenize(text: str) -> list[str]:
 def retrieve_reranked(question: str):
     """Wide similarity search + keyword-overlap rerank + cutoff filter.
 
-    Returns (docs, sources) — same contract as before.
+    Returns (docs, sources) — docs in final rank order; sources is a list of
+    structured dicts aligned with that order:
+        {"label": "Doc 1", "file": "wk34.pdf", "page": 12, "score": 0.71}
+    `label` matches the [Doc N] tag the answer prompt shows the model, so
+    citations in the response can be traced back to these entries.
     """
     vectorstore = get_vectorstore()
     pairs = vectorstore.similarity_search_with_score(question, k=FETCH_K)
@@ -61,7 +65,7 @@ def retrieve_reranked(question: str):
                 if term in tokens:
                     df_counts[term] = df_counts.get(term, 0) + 1
 
-        for (doc, similarity, _), tokens in zip(scored, chunk_tokens):
+        for i, ((doc, similarity, _), tokens) in enumerate(zip(scored, chunk_tokens)):
             token_set = set(tokens)
             weighted_hits = 0.0
             total_weight = 0.0
@@ -74,7 +78,7 @@ def retrieve_reranked(question: str):
             if total_weight > 0:
                 overlap = weighted_hits / total_weight
                 bonus = min(MAX_KEYWORD_BONUS, overlap * MAX_KEYWORD_BONUS * 2)
-                scored[-1] = (doc, similarity, similarity + bonus)
+                scored[i] = (doc, similarity, similarity + bonus)
 
     # --- cutoff + final selection ---
     kept = [(doc, sim, final) for doc, sim, final in scored if sim >= COSINE_CUTOFF]
@@ -83,14 +87,17 @@ def retrieve_reranked(question: str):
 
     docs = [doc for doc, _, _ in kept]
 
-    sources: list[str] = []
-    for doc in docs:
+    sources: list[dict] = []
+    for rank, (doc, _, final_score) in enumerate(kept, start=1):
         meta = doc.metadata or {}
         raw_source = str(meta.get("source", ""))
-        source_name = raw_source.replace("\\", "/").split("/")[-1] if raw_source else "knowledge-base"
+        file_name = raw_source.replace("\\", "/").split("/")[-1] if raw_source else "knowledge-base"
         page = meta.get("page")
-        label = f"{source_name} p.{page + 1}" if isinstance(page, (int, float)) else source_name
-        if label not in sources:
-            sources.append(label)
+        sources.append({
+            "label": f"Doc {rank}",
+            "file": file_name,
+            "page": int(page) + 1 if isinstance(page, (int, float)) else None,
+            "score": round(final_score, 3),
+        })
 
     return docs, sources

@@ -1,39 +1,58 @@
-# Deploy target: Hugging Face Space (Docker SDK)
+# Deploy: HF Space (backend) + Vercel (frontend) — free tier
 
-This directory is a **deploy TARGET, not a second app**. The Space wraps the
-API's own image (`apps/api/Dockerfile` conventions) — there is exactly one
-implementation of the service.
+HF moved Gradio/Docker Spaces behind PRO (July 2026); only **Static** Spaces and
+up to **2 Gradio Spaces on ZeroGPU** stay free. This project therefore deploys:
 
-## Space metadata
+- **Backend (`apps/api`)** → Hugging Face **Gradio SDK Space** (free ZeroGPU slot)
+- **Frontend (`apps/web`)** → **Vercel Hobby** (free; runs the Next.js server
+  routes for outbreaks/alerts/analyze-report, which static hosting cannot)
 
-Put this in the Space repo's `README.md` front-matter:
+`space.Dockerfile` is kept for a future PRO upgrade (Docker SDK) but is unused
+on the free tier.
 
-```yaml
----
-title: Health API
-emoji: 🩺
-colorFrom: teal
-colorTo: blue
-sdk: docker
-app_port: 7860
----
-```
+## 1. Backend — Hugging Face Space
 
-## Layout requirements
+1. Create a Space: **Gradio** SDK, blank template, public.
+2. GitHub repo → Settings → Secrets → Actions, add:
+   - `HF_TOKEN` — HF access token with **write** scope
+   - `HF_SPACE_REPO` — e.g. `vivek-chudasama/health-api`
+3. Run **Actions → Deploy → huggingface-api**. The workflow pushes
+   `app.py` + `api.readme.md` (Space metadata) + `src/health_api` + `data/`
+   to the Space; HF installs `requirements.txt` (+ gradio) and runs `app.py`,
+   which serves FastAPI on port 7860 (`/gradio` status page, `/docs` Swagger).
 
-HF Spaces builds from a single git root. Push this structure to the Space:
+Space **Settings → Variables & secrets** (not GitHub secrets):
 
-```
-<space-repo>/
-├── README.md            # the front-matter above
-├── space.Dockerfile     # rename to Dockerfile when pushing
-└── apps/api/…           # copy of apps/api (source + requirements)
-```
+| Key | Notes |
+|---|---|
+| `LIGHTNING_API_KEY` | LLM endpoint |
+| `APPWRITE_*` | backend Appwrite keys |
+| `SMTP_*` | email OTP |
+| `ALLOWED_ORIGINS` | `https://<your-app>.vercel.app` (+ any custom domain) |
 
-Build command used by the Space: `space.Dockerfile` (expects `apps/api/` next to it).
+### Free-tier caveats
 
-## Notes
+- **Ephemeral disk** — `chroma_db/` is not in git, so the RAG index starts
+  empty on every rebuild. Re-ingest after deploys (`POST` documents to the
+  ingest routes, or push a built `chroma_db/` to the Space manually), or
+  upgrade to persistent storage.
+- **`hospital_data.csv`** is git-ignored — the hospitals API is degraded
+  unless you push the CSV to the Space repo manually.
+- **No Tesseract** — Gradio Spaces can't apt-install system packages, so
+  server-side image OCR (pytesseract) is unavailable. The frontend's
+  tesseract.js client-side OCR still works.
+- The Space sleeps when idle; first request after sleep is slow.
 
-- Set `LIGHTNING_API_KEY`, `APPWRITE_*`, `SMTP_*` as Space **secrets**.
-- The embedded ChromaDB index is ephemeral on Spaces — either bake it into the
-  image or persist via a Volume (paid hardware).
+## 2. Frontend — Vercel
+
+1. vercel.com → **Add New Project** → import this GitHub repo.
+2. Set **Root Directory** to `apps/web` (build: `npm run build`, auto-detected).
+3. Environment variables (from `apps/web/.env.example`):
+   - `NEXT_PUBLIC_APPWRITE_ENDPOINT`, `NEXT_PUBLIC_APPWRITE_PROJECT_ID`
+   - `NEXT_PUBLIC_API_URL` → `https://<owner>-<space-name>.hf.space/api`
+   - `NEXT_PUBLIC_LIGHTNING_API_URL`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
+   - `DATABASE_URL` (Neon), `GEMINI_API_KEY` — server-only, never expose
+4. Deploy. Every push to the connected branch redeploys automatically.
+
+Also add the Vercel domain as an allowed **platform/web origin** in the
+Appwrite console, or auth redirects will fail.
