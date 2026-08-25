@@ -1,4 +1,4 @@
-﻿import Sidebar from '@/components/layout/Sidebar';
+import Sidebar from '@/components/layout/Sidebar';
 import OutbreakDashboard from '@/components/outbreaks/OutbreakDashboard';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 

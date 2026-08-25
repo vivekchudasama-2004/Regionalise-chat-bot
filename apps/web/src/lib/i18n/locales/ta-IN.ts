@@ -1,4 +1,4 @@
-﻿// Auto-extracted from the original single-file translations bundle.
+// Auto-extracted from the original single-file translations bundle.
 // Loaded on demand — see src/lib/translations.ts.
 
 export const messages = {

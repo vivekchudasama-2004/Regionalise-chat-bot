@@ -1,4 +1,4 @@
-﻿import { databases } from '../appwrite/client';
+import { databases } from '../appwrite/client';
 import { ID, Query, Permission, Role } from 'appwrite';
 
 /**

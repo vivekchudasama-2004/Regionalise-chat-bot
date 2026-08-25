@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import { Bell, BellOff, Mail, Save, X, CheckCircle, AlertTriangle } from 'lucide-react';

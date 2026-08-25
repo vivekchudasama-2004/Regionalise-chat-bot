@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import SpotlightCard from '@/components/ui/fx/SpotlightCard';
 
