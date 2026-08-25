@@ -16,6 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# Local embeddings stack (EMBEDDING_PROVIDER=local); not in requirements.txt
+# so lean cloud deploys (Render free tier, EMBEDDING_PROVIDER=nim) skip it.
+RUN pip install --no-cache-dir sentence-transformers
 
 COPY . .
 

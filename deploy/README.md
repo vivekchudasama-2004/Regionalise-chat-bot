@@ -48,9 +48,11 @@ Every push to the connected branch redeploys automatically.
 
 ### Free-tier caveats
 
-- **512 MB RAM** — `torch` + `sentence-transformers` are heavy; if the service
-  OOMs on boot, upgrade to the Starter plan or switch embeddings to a hosted
-  API model.
+- **512 MB RAM** — runs 1 worker (blueprint start command) with
+  `EMBEDDING_PROVIDER=nim` + `EMBEDDING_MODEL=nvidia/nv-embedqa-e5-v5`
+  (hosted NIM embeddings). torch/sentence-transformers are not installed on
+  Render at all (trimmed from requirements.txt); local dev installs them via
+  `scripts/setup.ps1`.
 - **Ephemeral disk** — `chroma_db/` is not in git, so the RAG index starts
   empty on every deploy. Re-ingest after deploys (`POST` documents to the
   ingest routes, or run `python reingest_documents.py --clear` locally and

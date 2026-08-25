@@ -18,8 +18,6 @@ dependencies = [
     "langchain-openai==0.1.23",
     "openai==1.109.1",
     "chromadb==0.5.0",
-    "sentence-transformers==3.0.1",
-    "appwrite==14.0.0",
     "pandas==2.1.4",
     "geopy==2.4.1",
     "gTTS==2.5.1",
@@ -34,6 +32,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+# Local RAG embeddings (EMBEDDING_PROVIDER=local); cloud deploys use NIM instead.
+local-embeddings = ["sentence-transformers==3.0.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

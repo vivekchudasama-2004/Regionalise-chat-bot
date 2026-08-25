@@ -8,13 +8,18 @@ services:
     plan: free
     rootDir: apps/api
     buildCommand: bash build.sh
-    startCommand: uvicorn health_api.main:app --host 0.0.0.0 --port $PORT --workers 2
+    # 1 worker on the free plan: 512MB can't fit two full app processes.
+    startCommand: uvicorn health_api.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       # .python-version in apps/api pins this too; kept explicit for clarity.
       - key: PYTHON_VERSION
         value: 3.11.9
+      # Free plan has 512MB RAM: 'nim' keeps torch out of memory.
+      # (EMBEDDING_MODEL should be nvidia/nv-embedqa-e5-v5 with this.)
+      - key: EMBEDDING_PROVIDER
+        sync: false
       - key: ALLOWED_ORIGINS
         sync: false          # set to your Vercel URL, e.g. https://<app>.vercel.app
       - key: LLM_PROVIDER

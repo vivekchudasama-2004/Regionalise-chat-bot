@@ -8,6 +8,9 @@ Write-Host "== Backend ==" -ForegroundColor Cyan
 Push-Location "$root/apps/api"
 python -m venv .venv
 & .venv\Scripts\python -m pip install -r requirements.txt pytest
+# Local RAG embeddings (torch stack, ~2.5GB) — not in requirements.txt so
+# cloud deploys (Render free tier) skip it; local dev needs it.
+& .venv\Scripts\python -m pip install sentence-transformers
 if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "  created apps/api/.env — fill in real values!" }
 Pop-Location
 
