@@ -1,0 +1,47 @@
+# Render.com Blueprint — backend (apps/api) → https://render.com/docs/blueprint-spec
+# One-click setup: Render Dashboard → New → Blueprint → connect this repo.
+# Frontend deploys separately on Vercel (root dir apps/web) — see deploy/README.md.
+services:
+  - type: web
+    name: health-api
+    runtime: python
+    plan: free
+    rootDir: apps/api
+    buildCommand: bash build.sh
+    startCommand: uvicorn health_api.main:app --host 0.0.0.0 --port $PORT --workers 2
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # .python-version in apps/api pins this too; kept explicit for clarity.
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ALLOWED_ORIGINS
+        sync: false          # set to your Vercel URL, e.g. https://<app>.vercel.app
+      - key: LLM_PROVIDER
+        sync: false          # nim | lightning
+      - key: NIM_API_KEY
+        sync: false
+      - key: NIM_BASE_URL
+        sync: false
+      - key: NIM_MODEL
+        sync: false
+      - key: NIM_CONDENSE_MODEL
+        sync: false
+      - key: LIGHTNING_API_KEY
+        sync: false
+      - key: APPWRITE_ENDPOINT
+        sync: false
+      - key: APPWRITE_PROJECT_ID
+        sync: false
+      - key: APPWRITE_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_APPWRITE_DATABASE_ID
+        sync: false
+      - key: APPWRITE_OTP_COLLECTION_ID
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMBEDDING_MODEL
+        sync: false

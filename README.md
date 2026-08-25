@@ -26,7 +26,8 @@ ml/
   src/inference        Gradio test UI
   notebooks/, data/, artifacts/   (data & artifacts gitignored)
 knowledge-base/        curated source documents → ingested into the RAG index
-deploy/huggingface-space/   deploy TARGET wrapper (space.Dockerfile), not a second app
+render.yaml            Render.com blueprint — backend (apps/api) on Render
+deploy/README.md       deploy guide: backend → Render, frontend → Vercel
 infra/docker-compose.yml    local dev orchestration
 docs/                  architecture, rag, setup guides, project analysis
 scripts/               setup.ps1 / start-dev.ps1
@@ -118,11 +119,12 @@ See `ml/src/training/train.py`; deps in `ml/requirements.txt`. Artifacts land in
 
 ## Deployment notes
 
-- Free-tier setup (HF moved Gradio/Docker Spaces behind PRO, 2026-07): backend
-  → HF **Gradio SDK Space** via `.github/workflows/deploy.yml` (needs `HF_TOKEN`
-  + `HF_SPACE_REPO` secrets); frontend → **Vercel** (root dir `apps/web`).
-  See `deploy/huggingface-space/README.md`.
-- The backend is **stateful** (ChromaDB index, local uploads) — Space disk is
-  ephemeral, so re-ingest after deploys or use persistent storage. Do *not*
-  host the backend on Vercel serverless.
+- Free-tier setup: backend → **Render** Web Service (blueprint `render.yaml`;
+  Python pinned to 3.11.9 via `apps/api/.python-version`, builds with
+  `apps/api/build.sh`); frontend → **Vercel** (root dir `apps/web`).
+  See `deploy/README.md`. (Legacy HF Space wrapper kept in
+  `archive/huggingface-space/` — unused.)
+- The backend is **stateful** (ChromaDB index, local uploads) — Render free-tier
+  disk is ephemeral, so re-ingest after deploys or attach a paid persistent
+  disk. Do *not* host the backend on Vercel serverless.
 - Restrict the Google Maps key by HTTP referrer before going public.
