@@ -1,5 +1,10 @@
 # The ONLY Dockerfile for the API service.
 # Build from apps/api:  docker build -t health-api .
+#
+# Sized for Render's FREE plan (512MB RAM):
+#   - no torch/sentence-transformers in the image (EMBEDDING_PROVIDER=nim
+#     runs embeddings on NVIDIA NIM instead of in-process)
+#   - 1 worker, binds $PORT (Render injects it; defaults to 8001 locally)
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -16,14 +21,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-# Local embeddings stack (EMBEDDING_PROVIDER=local); not in requirements.txt
-# so lean cloud deploys (Render free tier, EMBEDDING_PROVIDER=nim) skip it.
-RUN pip install --no-cache-dir sentence-transformers
 
 COPY . .
 
 EXPOSE 8001
-# 2 workers: one slow LLM stream can't starve other requests.
-# (Per-process caches — DF_CACHE, query cache, rate limiter — are per worker;
-# acceptable tradeoff until a shared store is warranted.)
-CMD ["uvicorn", "health_api.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
+# Shell form so $PORT expands at runtime. 1 worker: the free instance cannot
+# fit two full app processes (per-worker caches are an accepted tradeoff).
+CMD ["sh", "-c", "uvicorn health_api.main:app --host 0.0.0.0 --port ${PORT:-8001} --workers 1"]
