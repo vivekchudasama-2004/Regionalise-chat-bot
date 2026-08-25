@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { LanguageProvider } from "@/contexts/LanguageContext";
-import OnboardingModal from "@/components/OnboardingModal";
+import OnboardingModal from "@/components/onboarding/OnboardingModal";
 import ToastProvider from "@/components/ui/ToastProvider";
 import { KeyboardShortcutsProvider } from "@/components/ui/KeyboardShortcuts";
 import { AccessibilityProvider } from "@/components/ui/AccessibilityProvider";

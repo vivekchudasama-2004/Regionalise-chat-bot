@@ -143,15 +143,15 @@ export default function AdminDashboard() {
                 });
 
             const [stats, activity, growth, usage, keywords, users, heatmap, insightsData, effectivenessData] = await Promise.all([
-                safe(fetchJSONCached(`${apiUrl}/admin/stats`, { headers })),
-                safe(fetchJSONCached(`${apiUrl}/admin/activity?limit=50`, { headers })),
-                safe(fetchJSONCached(`${apiUrl}/admin/users/growth`, { headers })),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/usage`, { headers })),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/keywords`, { headers })),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/users`, { headers }, 60_000)),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/heatmap`, { headers }, 60_000)),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/insights`, { headers }, 300_000)),
-                safe(fetchJSONCached(`${apiUrl}/admin/analytics/effectiveness`, { headers }, 60_000)),
+                safe(fetchJSONCached<DashboardStats>(`${apiUrl}/admin/stats`, { headers })),
+                safe(fetchJSONCached<ActivityItem[]>(`${apiUrl}/admin/activity?limit=50`, { headers })),
+                safe(fetchJSONCached<any[]>(`${apiUrl}/admin/users/growth`, { headers })),
+                safe(fetchJSONCached<any[]>(`${apiUrl}/admin/analytics/usage`, { headers })),
+                safe(fetchJSONCached<any[]>(`${apiUrl}/admin/analytics/keywords`, { headers })),
+                safe(fetchJSONCached<any[]>(`${apiUrl}/admin/analytics/users`, { headers }, 60_000)),
+                safe(fetchJSONCached<any[]>(`${apiUrl}/admin/analytics/heatmap`, { headers }, 60_000)),
+                safe(fetchJSONCached<{ content: string }>(`${apiUrl}/admin/analytics/insights`, { headers }, 300_000)),
+                safe(fetchJSONCached<{ score: number, sentiment: string, analysis: string }>(`${apiUrl}/admin/analytics/effectiveness`, { headers }, 60_000)),
             ]);
 
             if (stats) setStats(stats);
