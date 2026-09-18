@@ -1,0 +1,10 @@
+/* Admin map — extracted from inline styles (DS-01: colors via tokens.css) */
+@import "../../app/tokens.css";
+
+.map-bg {
+  background: var(--md-sys-color-surface-container);
+}
+
+:root.dark .map-bg {
+  background: var(--md-sys-color-night-900);
+}

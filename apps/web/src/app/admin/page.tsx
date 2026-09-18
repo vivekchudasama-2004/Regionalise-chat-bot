@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/components/auth/model/auth-context';
+import { useLanguage } from '@/components/chat/model/language-context';
+import { formatDate, formatDateTime, formatNumber } from '@/shared/lib/i18n/format';
 import {
     Users,
     LayoutDashboard,
@@ -31,30 +32,17 @@ import {
     File as FileIcon,
     TrendingUp
 } from 'lucide-react';
-import {
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    AreaChart,
-    Area,
-    PieChart,
-    Pie,
-    Cell,
-    Legend
-} from 'recharts';
-import { AnalyticsService } from '@/lib/analytics/service';
-import { authedFetch, getAuthHeaders } from '@/lib/api/auth';
-import { fetchJSONCached } from '@/lib/api/cache';
-import UserTable from '@/components/admin/UserTable';
+import { Suspense } from 'react';
+import { AnalyticsService } from '@/shared/lib/analytics/service';
+import { authedFetch, getAuthHeaders } from '@/shared/lib/api/auth';
+import { fetchJSONCached } from '@/shared/lib/api/cache';
+import UserTable from '@/components/admin/components/UserTable';
+import ConfirmDialog from '@/components/admin/components/ConfirmDialog';
 import dynamic from 'next/dynamic';
-import ReactMarkdown from 'react-markdown';
+import toast from 'react-hot-toast';
 
 // Dynamic import for Leaflet map to avoid SSR issues
-const AdminMap = dynamic(() => import('@/components/admin/AdminMap'), {
+const AdminMap = dynamic(() => import('@/components/admin/components/AdminMap'), {
     ssr: false,
     loading: () => (
         <div className="h-[400px] flex items-center justify-center bg-slate-100 dark:bg-slate-800/50 rounded-xl">
@@ -62,6 +50,45 @@ const AdminMap = dynamic(() => import('@/components/admin/AdminMap'), {
         </div>
     )
 });
+
+// Resolved chart colors: recharts can't read CSS var() in SVG attributes.
+import { useChartPalette } from '@/shared/lib/charts/palette';
+import LazyMarkdown from '@/shared/components/common/LazyMarkdown';
+
+// react-markdown is ~110KB: lazy so it only loads on the admin route, and only
+// when insights content is actually present.
+
+// Recharts is code-split out of the admin bundle: all chart components live
+// in AdminCharts and load lazily with Suspense fallbacks at each usage site.
+const UserGrowthArea = dynamic(
+    () => import('@/components/admin/components/AdminCharts').then((m) => ({ default: m.UserGrowthArea })),
+    {
+        ssr: false,
+        loading: () => <ChartSkeleton height="h-64" label="Loading chart..." />,
+    }
+);
+const FeatureDistributionPie = dynamic(
+    () => import('@/components/admin/components/AdminCharts').then((m) => ({ default: m.FeatureDistributionPie })),
+    {
+        ssr: false,
+        loading: () => <ChartSkeleton height="h-[300px]" label="Loading chart..." />,
+    }
+);
+const KeywordBars = dynamic(
+    () => import('@/components/admin/components/AdminCharts').then((m) => ({ default: m.KeywordBars })),
+    {
+        ssr: false,
+        loading: () => <ChartSkeleton height="h-[300px]" label="Loading chart..." />,
+    }
+);
+
+function ChartSkeleton({ height, label }: { height: string; label: string }) {
+    return (
+        <div className={`${height} flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5`} role="status" aria-live="polite">
+            <span className="text-sm text-slate-500 dark:text-neutral-500 animate-pulse">{label}</span>
+        </div>
+    );
+}
 
 interface DashboardStats {
     totalUsers: number;
@@ -82,7 +109,8 @@ interface ActivityItem {
 
 export default function AdminDashboard() {
     const { user, loading, logout, isAdmin } = useAuth();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const chartPalette = useChartPalette();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'analytics' | 'documents' | 'activity'>('overview');
 
@@ -110,6 +138,22 @@ export default function AdminDashboard() {
     const [dashboardLoading, setDashboardLoading] = useState(true);
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    // M3 delete-confirmation dialog state (replaces window.confirm())
+    const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    // Escape closes the mobile drawer and the confirm dialog
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setSidebarOpen(false);
+                setPendingDelete(null);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
 
     // Documents State
     const [uploading, setUploading] = useState(false);
@@ -223,38 +267,62 @@ export default function AdminDashboard() {
     };
 
     const handleDelete = async (filename: string) => {
-        if (!confirm(`Are you sure you want to delete ${filename}?`)) return;
+        setPendingDelete(filename);
+    };
+
+    const confirmDelete = async () => {
+        const filename = pendingDelete;
+        if (!filename) return;
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+        setDeleting(true);
         try {
             const response = await authedFetch(`${apiUrl}/ingest/files/${filename}`, {
                 method: 'DELETE',
             });
-            if (response.ok) fetchDocuments();
-            else alert('Failed to delete file');
+            if (response.ok) {
+                toast.success(`Deleted ${filename}`);
+                fetchDocuments();
+            } else {
+                toast.error('Failed to delete file');
+            }
         } catch (error) {
             console.error('Error deleting file:', error);
+            toast.error('Failed to delete file');
+        } finally {
+            setDeleting(false);
+            setPendingDelete(null);
         }
     };
 
     if (loading || !user || !isAdmin) return null;
 
-    const COLORS = ['#818cf8', '#34d399', '#f472b6', '#fbbf24', '#a78bfa'];
+    const COLORS = ['var(--lab-viz-1)', 'var(--lab-viz-2)', 'var(--lab-viz-3)', 'var(--lab-viz-4)', 'var(--lab-viz-5)'];
 
     return (
-        <div className="min-h-screen bg-[#0f172a] font-sans text-white flex selection:bg-teal-500/30">
-            {/* Sidebar */}
-            <aside className={`
-                fixed inset-y-0 left-0 z-50 w-72 bg-[#0f172a] border-r border-white/5 text-white transform transition-transform duration-300 ease-in-out
-                ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0
+        <div className="min-h-screen bg-slate-50 dark:bg-[var(--md-sys-color-night-950)] font-sans text-slate-900 dark:text-white flex transition-colors selection:bg-teal-500/30">
+            {/* Mobile drawer scrim */}
+            {sidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+                    onClick={() => setSidebarOpen(false)}
+                    aria-hidden="true"
+                />
+            )}
+            {/* Sidebar — overlay drawer on mobile, static rail on desktop */}
+            <aside
+                aria-label="Admin navigation"
+                className={`
+                fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-[var(--md-sys-color-night-900)] border-r border-slate-200 dark:border-white/5 transform transition-transform duration-300 ease-in-out
+                ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0
             `}>
                 <div className="h-full flex flex-col">
                     <div className="p-6 flex items-center gap-3 border-b border-white/5">
-                        <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
+                        <div className="w-10 h-10 bg-[var(--lab-accent)] rounded-xl flex items-center justify-center text-white shadow-lg">
                             <Shield className="w-6 h-6" />
                         </div>
                         <div>
                             <h1 className="text-lg font-bold tracking-tight">{t('admin.title')}</h1>
-                            <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{t('admin.subtitle')}</p>
+                            <p className="text-xs text-neutral-500 normal-case tracking-normal">{t('admin.subtitle')}</p>
                         </div>
                     </div>
 
@@ -268,7 +336,7 @@ export default function AdminDashboard() {
                         ].map((item) => (
                             <button
                                 key={item.id}
-                                onClick={() => setActiveTab(item.id as any)}
+                                onClick={() => { setActiveTab(item.id as any); setSidebarOpen(false); }}
                                 className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-all duration-200 ${activeTab === item.id
                                     ? 'bg-gradient-to-r from-teal-500/20 to-blue-500/10 text-white shadow-lg shadow-teal-500/10 border border-teal-500/20'
                                     : 'text-secondary-dark hover:bg-white/5 hover:text-white'
@@ -294,11 +362,11 @@ export default function AdminDashboard() {
             </aside>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-[#0f172a] relative">
+            <div className="flex-1 flex flex-col overflow-hidden relative">
                 <div className="absolute inset-0 bg-grid-pattern -z-10" />
 
                 {/* Header */}
-                <header className="bg-[#0f172a]/80 backdrop-blur-xl border-b border-white/5 h-20 flex items-center justify-between px-8 z-10 sticky top-0">
+                <header className="bg-white/80 dark:bg-[var(--md-sys-color-night-900)]/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/5 h-20 flex items-center justify-between px-8 z-10 sticky top-0">
                     <div className="flex items-center gap-4">
                         <button
                             className="md:hidden p-2 text-neutral-400 hover:bg-white/5 rounded-lg transition-colors"
@@ -334,21 +402,21 @@ export default function AdminDashboard() {
                         <div className="space-y-8 animate-fade-in-up">
                             {/* AI Insights Card */}
                             {insights && (
-                                <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 shadow-lg relative overflow-hidden group">
+                                <div className="p-6 rounded-2xl bg-[var(--md-sys-color-tertiary-container)] border border-[var(--md-sys-color-outline-variant)] relative overflow-hidden">
                                     <div className="absolute inset-0 bg-grid-pattern opacity-10" />
                                     <div className="flex flex-col md:flex-row gap-6 relative z-10">
                                         <div className="flex-shrink-0">
-                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                                            <div className="w-12 h-12 rounded-xl bg-[var(--md-sys-color-tertiary)] flex items-center justify-center text-[var(--md-sys-color-on-tertiary)]">
                                                 <Sparkles className="w-6 h-6" />
                                             </div>
                                         </div>
                                         <div className="flex-1">
                                             <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
                                                 AI Daily Briefing
-                                                <span className="text-[10px] uppercase font-bold text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded-full">Beta</span>
+                                                <span className="text-[10px] uppercase font-bold text-[var(--md-sys-color-on-tertiary-container)] border border-[var(--md-sys-color-outline-variant)] px-2 py-0.5 rounded-full">Beta</span>
                                             </h3>
                                             <div className="prose prose-invert prose-sm max-w-none text-neutral-300">
-                                                <ReactMarkdown>{insights.content}</ReactMarkdown>
+                                                <LazyMarkdown content={insights.content} />
                                             </div>
                                         </div>
                                     </div>
@@ -373,7 +441,7 @@ export default function AdminDashboard() {
                                             </span>
                                         </div>
                                         <h3 className="text-3xl font-bold text-white mb-1">
-                                            {dashboardLoading ? '...' : stat.value.toLocaleString()}
+                                            {dashboardLoading ? '...' : formatNumber(stat.value, language)}
                                         </h3>
                                         <p className="text-neutral-500 text-sm font-medium">{stat.label}</p>
                                     </div>
@@ -406,10 +474,10 @@ export default function AdminDashboard() {
                                                     </div>
                                                     <div className="text-right">
                                                         <span className="text-xs font-medium text-neutral-500 font-mono block">
-                                                            {new Date(log.timestamp).toLocaleTimeString()}
+                                                            {formatDateTime(log.timestamp, language, { hour: '2-digit', minute: '2-digit' })}
                                                         </span>
                                                         <span className="text-[10px] text-neutral-600 font-mono block">
-                                                            {new Date(log.timestamp).toLocaleDateString()}
+                                                            {formatDate(log.timestamp, language)}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -425,21 +493,7 @@ export default function AdminDashboard() {
                                         User Trends (7d)
                                     </h3>
                                     <div className="h-64">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={userGrowth}>
-                                                <defs>
-                                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3} />
-                                                        <stop offset="95%" stopColor="#818cf8" stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <Tooltip
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                    itemStyle={{ color: '#e5e5e5' }}
-                                                />
-                                                <Area type="monotone" dataKey="value" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
-                                            </AreaChart>
-                                        </ResponsiveContainer>
+                                        <UserGrowthArea data={userGrowth} gradientId="colorValue" stroke={chartPalette.ramp[2]} />
                                     </div>
                                 </div>
                             </div>
@@ -461,7 +515,7 @@ export default function AdminDashboard() {
                                         <Users className="w-16 h-16 text-indigo-500" />
                                     </div>
                                     <p className="text-sm text-neutral-400 font-medium">Total Users</p>
-                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalUsers.toLocaleString()}</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{formatNumber(stats.totalUsers, language)}</p>
                                     {/* Weekly delta hidden â€” the previous "+12%" was hardcoded, not measured. */}
                                 </div>
                                 <div className="glass-card-dark p-6 rounded-2xl border border-white/5 relative overflow-hidden group">
@@ -469,7 +523,7 @@ export default function AdminDashboard() {
                                         <MessageSquare className="w-16 h-16 text-blue-500" />
                                     </div>
                                     <p className="text-sm text-neutral-400 font-medium">Total Chats</p>
-                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalChats.toLocaleString()}</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{formatNumber(stats.totalChats, language)}</p>
                                     <div className="mt-2 flex items-center text-xs text-blue-400 bg-blue-500/10 w-fit px-2 py-1 rounded-lg">
                                         <Activity className="w-3 h-3 mr-1" />
                                         <span>Active Now</span>
@@ -489,7 +543,7 @@ export default function AdminDashboard() {
                                         <FileText className="w-16 h-16 text-pink-500" />
                                     </div>
                                     <p className="text-sm text-neutral-400 font-medium">Reports Analyzed</p>
-                                    <p className="text-3xl font-bold text-white mt-2">{stats.totalReports.toLocaleString()}</p>
+                                    <p className="text-3xl font-bold text-white mt-2">{formatNumber(stats.totalReports, language)}</p>
                                 </div>
                             </div>
 
@@ -501,24 +555,7 @@ export default function AdminDashboard() {
                                         Platform Growth (Last 7 Days)
                                     </h3>
                                     <div className="h-[350px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={userGrowth}>
-                                                <defs>
-                                                    <linearGradient id="colorGrowth" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
-                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} />
-                                                <Tooltip
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                    itemStyle={{ color: '#e5e5e5' }}
-                                                />
-                                                <Area type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorGrowth)" />
-                                            </AreaChart>
-                                        </ResponsiveContainer>
+                                        <UserGrowthArea data={userGrowth} gradientId="colorGrowth" stroke={chartPalette.ramp[2]} />
                                     </div>
                                 </div>
 
@@ -530,34 +567,7 @@ export default function AdminDashboard() {
                                     </h3>
                                     <p className="text-xs text-neutral-500 mb-6">Usage breakdown by category</p>
                                     <div className="h-[300px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie
-                                                    data={featureUsage}
-                                                    cx="50%"
-                                                    cy="50%"
-                                                    innerRadius={60}
-                                                    outerRadius={100}
-                                                    paddingAngle={5}
-                                                    dataKey="value"
-                                                    stroke="none"
-                                                >
-                                                    {featureUsage.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                    ))}
-                                                </Pie>
-                                                <Tooltip
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                    itemStyle={{ color: '#e5e5e5' }}
-                                                />
-                                                <Legend
-                                                    verticalAlign="bottom"
-                                                    height={36}
-                                                    iconType="circle"
-                                                    wrapperStyle={{ fontSize: '12px', color: '#a3a3a3' }}
-                                                />
-                                            </PieChart>
-                                        </ResponsiveContainer>
+                                        <FeatureDistributionPie data={featureUsage} colors={COLORS} />
                                     </div>
                                 </div>
                             </div>
@@ -571,25 +581,7 @@ export default function AdminDashboard() {
                                         Top Search Keywords
                                     </h3>
                                     <div className="h-[300px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <BarChart data={keywordStats} layout="vertical" margin={{ left: 20 }}>
-                                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#262626" />
-                                                <XAxis type="number" hide />
-                                                <YAxis
-                                                    dataKey="name"
-                                                    type="category"
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    width={100}
-                                                    tick={{ fill: '#a3a3a3', fontSize: 12 }}
-                                                />
-                                                <Tooltip
-                                                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                                                    contentStyle={{ backgroundColor: '#171717', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
-                                                />
-                                                <Bar dataKey="value" fill="#2dd4bf" radius={[0, 4, 4, 0]} barSize={20} />
-                                            </BarChart>
-                                        </ResponsiveContainer>
+                                        <KeywordBars data={keywordStats} />
                                     </div>
                                 </div>
 
@@ -612,7 +604,7 @@ export default function AdminDashboard() {
                                             {detailedUsers.slice(0, 5).map((u, i) => (
                                                 <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white">
+                                                        <div className="w-8 h-8 rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center text-xs font-bold">
                                                             {u.name?.[0] || 'U'}
                                                         </div>
                                                         <div>
@@ -784,10 +776,10 @@ export default function AdminDashboard() {
                                                 </div>
                                                 <div className="text-right">
                                                     <span className="text-xs font-medium text-neutral-400 font-mono block">
-                                                        {new Date(log.timestamp).toLocaleTimeString()}
+                                                        {formatDateTime(log.timestamp, language, { hour: '2-digit', minute: '2-digit' })}
                                                     </span>
                                                     <span className="text-[10px] text-neutral-600 font-mono block">
-                                                        {new Date(log.timestamp).toLocaleDateString()}
+                                                        {formatDate(log.timestamp, language)}
                                                     </span>
                                                 </div>
                                             </div>

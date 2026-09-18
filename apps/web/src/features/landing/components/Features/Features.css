@@ -1,0 +1,51 @@
+/* Features — flat cards, hairline borders, no glass, no scroll-reveal. */
+
+.features__grid {
+  margin-top: 3rem;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .features__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .features__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.feature-card {
+  height: 100%;
+  padding: 1.5rem;
+}
+
+.feature-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--lab-radius-control);
+  background: color-mix(in oklch, var(--lab-accent) 10%, transparent);
+  color: var(--lab-accent);
+}
+
+.feature-card__title {
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lab-ink);
+}
+
+.feature-card__desc {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--lab-muted);
+}

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { LanguageProvider } from "@/contexts/LanguageContext";
-import OnboardingModal from "@/components/onboarding/OnboardingModal";
-import ToastProvider from "@/components/ui/ToastProvider";
-import { KeyboardShortcutsProvider } from "@/components/ui/KeyboardShortcuts";
-import { AccessibilityProvider } from "@/components/ui/AccessibilityProvider";
+import { LanguageProvider } from "@/components/chat/model/language-context";
+import OnboardingModal from "@/components/onboarding/components/OnboardingModal";
+import ToastProvider from "@/shared/components/ToastProvider";
+import { KeyboardShortcutsProvider } from "@/shared/components/KeyboardShortcuts";
+import { AccessibilityProvider } from "@/shared/components/AccessibilityProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,12 +16,6 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -75,7 +69,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-x-clip`}
       >
         <Providers>
           <AccessibilityProvider>

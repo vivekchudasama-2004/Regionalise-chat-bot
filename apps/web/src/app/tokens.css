@@ -1,0 +1,319 @@
+/* ==========================================================================
+ * artifact_id: DS-01-tokens
+ * version: 1.0.0
+ * created_by: uidesigner
+ * created_at: 2026-09-16
+ * status: draft
+ * parent_artifacts: []
+ * related_requirements: DS-01 (M3 Expressive tokens.css, quiet+bold system)
+ * approval_status: optional (uidesigner gate: human approval optional)
+ * ---
+ * SINGLE SOURCE OF COLOR TRUTH. All hex values in the web app must live in
+ * this file only. Every other stylesheet consumes var(--md-sys-*) tokens.
+ * Enforcement: grep -rhoE '#[0-9a-fA-F]{3,8}\b' apps/web/src --include='*.css'
+ * must return hits in tokens.css only (see token-lint note at file end).
+ * ==========================================================================
+ *
+ * SYSTEM: quiet canvas + one bold moment.
+ * The app is a health assistant: trust comes from whitespace, type hierarchy,
+ * and calm surfaces, not decoration. So the base is near-white paper + slate
+ * ink, teal as the single action color, and violet reserved for one bold
+ * moment per screen (e.g. key insight callout, primary chart highlight).
+ *
+ * INSPIRATIONS (why, not what):
+ * - minimal.gallery: quiet whitespace + type-led hierarchy. Taken as rule:
+ *   surfaces stay flat paper, hierarchy is carried by size/weight/spacing
+ *   (display/headline/title scale below), never by extra color or glass.
+ *   The existing glassmorphism utilities are therefore deprecated for new
+ *   screens (kept working, not extended).
+ * - mobbin / mobile Health apps: glanceable health surfaces. Taken as rule:
+ *   large touch targets, high-contrast ink for readings, container shapes
+ *   (cards = lg/xl, controls = md/full), status colors that pass contrast
+ *   at small sizes. Elevation stays shallow (0-2) so data stays scannable.
+ *
+ * CONTRAST (measured sRGB, WCAG AA >= 4.5:1 for text):
+ *   ink #0F172A on paper #FCFCF9 .............. 17.37 PASS
+ *   primary-ink #0B6B61 on paper #FCFCF9 ......  6.21 PASS (text-safe teal)
+ *   white #FFFFFF on primary-ink #0B6B61 .....  6.38 PASS (filled buttons)
+ *   accent #6750A4 on paper #FCFCF9 ..........  6.27 PASS
+ *   white #FFFFFF on accent #6750A4 ..........  6.44 PASS
+ *   error #B3261E on paper #FCFCF9 ...........  6.36 PASS
+ *   white #FFFFFF on error #B3261E ...........  6.54 PASS
+ *   muted #64748B on paper #FCFCF9 ...........  4.63 PASS (secondary text)
+ *   !! brand teal #0E9384 on paper #FCFCF9 ...  3.70 FAIL as body text
+ *   !! white on brand teal #0E9384 ...........  3.80 FAIL as button text
+ *   Consequence (stated plainly): the brief teal #0E9384 is kept as the
+ *   brand fill for large/bold/graphics use, but ALL text and filled-button
+ *   usage must use --md-sys-color-primary-ink (#0B6B61). Linters should flag
+ *   #0E9384 paired with text smaller than 24px.
+ */
+
+:root {
+  /* ===== M3 md-sys-color: brand ===== */
+  --md-sys-color-primary: #0e9384; /* brand teal: fills, graphics, >=24px bold only */
+  --md-sys-color-primary-ink: #0b6b61; /* text-safe teal: body text, links, button fills */
+  --md-sys-color-on-primary: #ffffff; /* text on primary-ink fills (6.38:1) */
+  --md-sys-color-primary-container: #bfe9e2; /* tinted container for highlights */
+  --md-sys-color-on-primary-container: #06302b; /* text on container (13.9:1 approx) */
+
+  /* ===== M3 md-sys-color: secondary (quiet slate) ===== */
+  --md-sys-color-secondary: #334155;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e2e8f0;
+  --md-sys-color-on-secondary-container: #0f172a;
+
+  /* ===== M3 md-sys-color: tertiary = the one bold moment (violet) =====
+   * Rule: max one violet element per screen. Never body text, never borders. */
+  --md-sys-color-tertiary: #6750a4;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #e8def8;
+  --md-sys-color-on-tertiary-container: #1d192b;
+
+  /* ===== M3 md-sys-color: surfaces ===== */
+  --md-sys-color-background: #fcfcf9; /* paper */
+  --md-sys-color-on-background: #0f172a; /* ink */
+  --md-sys-color-surface: #fcfcf9;
+  --md-sys-color-on-surface: #0f172a;
+  --md-sys-color-surface-variant: #f1f5f9;
+  --md-sys-color-on-surface-variant: #334155;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f8fafc;
+  --md-sys-color-surface-container: #f1f5f9;
+  --md-sys-color-surface-container-high: #e2e8f0;
+  --md-sys-color-surface-container-highest: #cbd5e1;
+  --md-sys-color-surface-muted: #64748b; /* secondary text on paper (4.63:1) */
+  --md-sys-color-inverse-surface: #0f172a;
+  --md-sys-color-inverse-on-surface: #fcfcf9;
+
+  /* ===== M3 md-sys-color: outline ===== */
+  --md-sys-color-outline: #94a3b8;
+  --md-sys-color-outline-variant: #e2e8f0;
+
+  /* ===== M3 md-sys-color: error / success / warning ===== */
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffecec;
+  --md-sys-color-on-error-container: #410e0b;
+  --md-sys-color-success: #166534;
+  --md-sys-color-on-success: #ffffff;
+  --md-sys-color-success-container: #dcfce7;
+  --md-sys-color-on-success-container: #052e16;
+  --md-sys-color-warning: #92400e;
+  --md-sys-color-on-warning: #ffffff;
+  --md-sys-color-warning-container: #fef3c7;
+  --md-sys-color-on-warning-container: #451a03;
+
+  /* ===== Shape scale (M3 expressive, health-app softness) ===== */
+  --md-sys-shape-xs: 4px; /* chips, tags */
+  --md-sys-shape-sm: 8px; /* inputs inner, badges */
+  --md-sys-shape-md: 12px; /* buttons, inputs */
+  --md-sys-shape-lg: 16px; /* cards */
+  --md-sys-shape-xl: 24px; /* sheets, hero cards */
+  --md-sys-shape-full: 999px; /* pills, avatars */
+
+  /* ===== Elevation 0-5 (shallow: data screens stay scannable) ===== */
+  --md-sys-elevation-0: none;
+  --md-sys-elevation-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --md-sys-elevation-2: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+  --md-sys-elevation-3: 0 10px 15px -3px rgba(15, 23, 42, 0.1);
+  --md-sys-elevation-4: 0 20px 25px -5px rgba(15, 23, 42, 0.12);
+  --md-sys-elevation-5: 0 25px 50px -12px rgba(15, 23, 42, 0.22);
+
+  /* ===== Motion (150-300ms, ease-out discipline; no loops, no theater) ===== */
+  --md-sys-motion-duration-short: 150ms; /* hover, focus, press */
+  --md-sys-motion-duration-medium: 200ms; /* expand, fade, sheet */
+  --md-sys-motion-duration-long: 300ms; /* page/route transitions, max */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+
+  /* ===== Typography (type-led hierarchy; Geist Sans first, system fallback) ===== */
+  --md-sys-font-sans: var(--font-geist-sans), "Geist Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --md-sys-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, "JetBrains Mono", monospace;
+  --md-sys-typescale-display-size: 3rem;
+  --md-sys-typescale-display-weight: 700;
+  --md-sys-typescale-display-tracking: -0.02em;
+  --md-sys-typescale-headline-size: 2rem;
+  --md-sys-typescale-headline-weight: 700;
+  --md-sys-typescale-headline-tracking: -0.015em;
+  --md-sys-typescale-title-size: 1.25rem;
+  --md-sys-typescale-title-weight: 600;
+  --md-sys-typescale-body-size: 1rem;
+  --md-sys-typescale-body-weight: 400;
+  --md-sys-typescale-label-size: 0.875rem;
+  --md-sys-typescale-label-weight: 500;
+  --md-sys-typescale-caption-size: 0.75rem;
+  --md-sys-typescale-caption-weight: 400;
+
+  /* ===== Layout / responsive (quiet whitespace, mobile-health first) ===== */
+  --md-sys-breakpoint-sm: 640px;
+  --md-sys-breakpoint-md: 768px;
+  --md-sys-breakpoint-lg: 1024px;
+  --md-sys-breakpoint-xl: 1280px;
+  --md-sys-container-padding-mobile: 16px;
+  --md-sys-container-padding-tablet: 24px;
+  --md-sys-container-padding-desktop: 32px;
+  --md-sys-container-max: 1200px;
+  --md-sys-target-min: 44px; /* min touch target (mobbin rule) */
+
+  /* ===== Focus (visible, single style) ===== */
+  --md-sys-focus-ring: 0 0 0 3px rgba(11, 107, 97, 0.35);
+
+  /* ===== Legacy product ramp (exact values, zero-visual-change migration) =====
+   * New code must prefer the core M3 names above. These exist so historic
+   * gradients/toasts reference vars instead of raw hex. All are graphics/
+   * large-use except *-ink, which is the text-safe step. */
+  --md-sys-color-info: #3b82f6; /* electric blue: gradients, graphics only */
+  --md-sys-color-info-ink: #1d4ed8; /* text-safe blue on paper (~8.6:1) */
+  --md-sys-color-indigo: #6366f1; /* chat-bubble gradient end, graphics only */
+  --md-sys-color-teal-bright: #14b8a6; /* glow/gradient highlight, graphics only */
+  --md-sys-color-teal-deep: #0d9488; /* gradient headline end, graphics only */
+  --md-sys-color-cyan-bright: #06b6d4; /* gradient headline mid, graphics only */
+  --md-sys-color-neutral-800: #1e293b;
+  --md-sys-color-neutral-100: #f1f5f9;
+  --md-sys-color-neutral-400: #94a3b8;
+  /* Invariant night ramp (same value in light + dark; never overridden). */
+  --md-sys-color-night-950: #080c14;
+  --md-sys-color-night-900: #0f172a;
+
+  /* ===== Backward-compat aliases (existing globals.css / tailwind vars) =====
+   * These keep current components working while they migrate to md-sys names.
+   * New code must use --md-sys-* directly. */
+  --background: var(--md-sys-color-background);
+  --foreground: var(--md-sys-color-on-background);
+  --card: var(--md-sys-color-surface-container-lowest);
+  --card-foreground: var(--md-sys-color-on-surface);
+  --primary: var(--md-sys-color-primary-ink);
+  --primary-foreground: var(--md-sys-color-on-primary);
+  --secondary: var(--md-sys-color-secondary-container);
+  --secondary-foreground: var(--md-sys-color-on-secondary-container);
+  --muted: var(--md-sys-color-surface-container);
+  --muted-foreground: var(--md-sys-color-surface-muted);
+  --accent: var(--md-sys-color-secondary-container);
+  --accent-foreground: var(--md-sys-color-on-secondary-container);
+  --border: var(--md-sys-color-outline-variant);
+  --input: var(--md-sys-color-outline-variant);
+  --ring: var(--md-sys-color-primary-ink);
+  --radius: var(--md-sys-shape-md);
+}
+
+/* ===== Dark scheme (M3 dark: deep slate base, lifted containers) ===== */
+:root.dark {
+  --md-sys-color-background: #080c14;
+  --md-sys-color-on-background: #f1f5f9;
+  --md-sys-color-surface: #080c14;
+  --md-sys-color-on-surface: #f1f5f9;
+  --md-sys-color-surface-variant: #1e293b;
+  --md-sys-color-on-surface-variant: #cbd5e1;
+  --md-sys-color-surface-container-lowest: #0c1424;
+  --md-sys-color-surface-container-low: #111a2e;
+  --md-sys-color-surface-container: #1e293b;
+  --md-sys-color-surface-container-high: #273449;
+  --md-sys-color-surface-container-highest: #334155;
+  --md-sys-color-surface-muted: #94a3b8;
+  --md-sys-color-inverse-surface: #fcfcf9;
+  --md-sys-color-inverse-on-surface: #0f172a;
+  --md-sys-color-primary: #2dd4bf; /* lifted teal for dark fills */
+  --md-sys-color-primary-ink: #5eead4; /* text-safe teal on dark */
+  --md-sys-color-on-primary: #06302b;
+  --md-sys-color-primary-container: #0b3b36;
+  --md-sys-color-on-primary-container: #bfe9e2;
+  --md-sys-color-secondary: #cbd5e1;
+  --md-sys-color-on-secondary: #0f172a;
+  --md-sys-color-secondary-container: #1e293b;
+  --md-sys-color-on-secondary-container: #f1f5f9;
+  --md-sys-color-tertiary: #c4b5fd;
+  --md-sys-color-on-tertiary: #1d192b;
+  --md-sys-color-tertiary-container: #3b2f63;
+  --md-sys-color-on-tertiary-container: #e8def8;
+  --md-sys-color-outline: #475569;
+  --md-sys-color-outline-variant: #1e293b;
+  --md-sys-color-error: #f87171;
+  --md-sys-color-on-error: #410e0b;
+  --md-sys-color-error-container: #450a0a;
+  --md-sys-color-on-error-container: #fecaca;
+  --md-sys-color-success: #4ade80;
+  --md-sys-color-on-success: #052e16;
+  --md-sys-color-success-container: #052e16;
+  --md-sys-color-on-success-container: #dcfce7;
+  --md-sys-color-warning: #fbbf24;
+  --md-sys-color-on-warning: #451a03;
+  --md-sys-color-warning-container: #451a03;
+  --md-sys-color-on-warning-container: #fef3c7;
+  --md-sys-focus-ring: 0 0 0 3px rgba(94, 234, 212, 0.35);
+
+  --background: var(--md-sys-color-background);
+  --foreground: var(--md-sys-color-on-background);
+  --card: var(--md-sys-color-surface-container-low);
+  --card-foreground: var(--md-sys-color-on-surface);
+  --muted-foreground: var(--md-sys-color-surface-muted);
+  --border: var(--md-sys-color-outline-variant);
+  --input: var(--md-sys-color-outline-variant);
+
+  /* Lab surface aliases flip to lifted dark containers (see :root above). */
+  --lab-accent: var(--md-sys-color-primary-ink);
+  --lab-accent-strong: var(--md-sys-color-primary);
+  --lab-ink: var(--md-sys-color-on-surface);
+  --lab-muted: var(--md-sys-color-surface-muted);
+  --lab-surface: var(--md-sys-color-surface-container-low);
+  --lab-surface-2: var(--md-sys-color-surface-container);
+  --lab-border: var(--md-sys-color-outline-variant);
+}
+
+/* ===== Reduced motion: hard stop on non-trivial animation ===== */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-sys-motion-duration-short: 0ms;
+    --md-sys-motion-duration-medium: 0ms;
+    --md-sys-motion-duration-long: 0ms;
+  }
+}
+
+/* ===== Product tokens (reference: Google AI Labs surface treatment) =====
+ * Quiet surface, flat cards, hairline borders, mono for readings.
+ * Single teal accent; violet reserved for the ONE bold moment per screen.
+ * Data-viz ramp aliases existing hues — no new hex here, charts consume
+ * var(--md-sys-chart-*) so token lint stays green. */
+:root {
+  --md-sys-color-accent: var(--md-sys-color-primary-ink);
+  --md-sys-color-accent-strong: var(--md-sys-color-primary);
+  --md-sys-color-ink: var(--md-sys-color-on-background);
+  --md-sys-color-muted: var(--md-sys-color-surface-muted);
+  --md-sys-color-surface-flat: var(--md-sys-color-surface-container-lowest);
+  --md-sys-color-surface-raised: var(--md-sys-color-surface-container-low);
+  --md-sys-color-border: var(--md-sys-color-outline-variant);
+  --md-sys-chart-1: var(--md-sys-color-teal-bright);
+  --md-sys-chart-2: var(--md-sys-color-info);
+  --md-sys-chart-3: var(--md-sys-color-indigo);
+  --md-sys-chart-4: var(--md-sys-color-warning);
+  --md-sys-chart-5: var(--md-sys-color-error);
+  --md-sys-chart-6: var(--md-sys-color-success);
+  --md-sys-shape-card: var(--md-sys-shape-lg);
+  --md-sys-shape-control: var(--md-sys-shape-md);
+
+  /* ===== Lab surface aliases (Google-AI-Labs-style quiet UI) =====
+   * WHY: feature components consume --lab-* so the "quiet lab surface"
+   * treatment has one definition point and one place to restyle. Every
+   * value resolves to an md-sys token above; no hex leaves tokens.css.
+   * Accent is the text-safe teal (never brand #0E9384 as text). */
+  --lab-accent: var(--md-sys-color-primary-ink);
+  --lab-accent-strong: var(--md-sys-color-primary);
+  --lab-ink: var(--md-sys-color-on-surface);
+  --lab-muted: var(--md-sys-color-surface-muted);
+  --lab-surface: var(--md-sys-color-surface-container-lowest);
+  --lab-surface-2: var(--md-sys-color-surface-container-low);
+  --lab-border: var(--md-sys-color-outline-variant);
+  --lab-radius-control: var(--md-sys-shape-md);
+  --lab-radius-card: var(--md-sys-shape-lg);
+}
+
+/* ===== Token lint (deterministic, no reasoning needed) =====
+ * Run from repo root:
+ *   grep -rhoE '#[0-9a-fA-F]{3,8}\b' apps/web/src --include='*.css' \
+ *     | sort | uniq -c
+ * PASS when every hit resolves to this file (apps/web/src/app/tokens.css).
+ * Status at DS-01 handoff: all *.css files are clean (verified by grep).
+ * Known remaining violations outside CSS scope (follow-ups, not this task):
+ *   tailwind.config.ts (JS theme hexes), ~20 tsx files with inline hex.
+ * Migration rule: replace with the nearest --md-sys-* token; never copy a
+ * hex value out of this file into another file. */

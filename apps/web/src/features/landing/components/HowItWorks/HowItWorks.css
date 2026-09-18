@@ -1,0 +1,47 @@
+/* HowItWorks — hairline rows, mono indices, no animation. */
+
+.steps {
+  margin-top: 2.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.step {
+  display: grid;
+  gap: 0.5rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--lab-border);
+}
+
+.step:last-child {
+  border-bottom: 1px solid var(--lab-border);
+}
+
+.step__index,
+.step__desc {
+  color: var(--lab-muted);
+}
+
+@media (min-width: 640px) {
+  .step {
+    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: baseline;
+    gap: 1.5rem;
+  }
+}
+
+.step__index {
+  font-family: var(--md-sys-font-mono);
+  font-size: 0.875rem;
+}
+
+.step__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.step__desc {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}

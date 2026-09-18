@@ -1,10 +1,26 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
+import { requireUserId } from "@/shared/lib/api/server";
+import { isUrlAllowed, fetchWithLimits } from "@/shared/lib/security/ssrf";
 
-// Initialize Gemini API
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY || "");
+// Server-only key. NEXT_PUBLIC_GEMINI_API_KEY is deliberately NOT read here:
+// NEXT_PUBLIC_* vars ship to the client bundle and would leak the key.
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+
+const UNAUTHORIZED = NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 export async function POST(req: Request) {
+    // Auth gate: paid Gemini calls must never be anonymously reachable.
+    const userId = await requireUserId(req);
+    if (!userId) return UNAUTHORIZED;
+
+    if (!process.env.GEMINI_API_KEY) {
+        return NextResponse.json(
+            { success: false, error: "Analysis service unavailable" },
+            { status: 503 }
+        );
+    }
+
     try {
         const { text, fileUrl } = await req.json();
 
@@ -12,6 +28,13 @@ export async function POST(req: Request) {
             return NextResponse.json(
                 { success: false, error: "No text or file provided" },
                 { status: 400 }
+            );
+        }
+
+        if (typeof text === "string" && text.length > 20000) {
+            return NextResponse.json(
+                { success: false, error: "Text too long (max 20000 chars)" },
+                { status: 413 }
             );
         }
 
@@ -44,19 +67,22 @@ export async function POST(req: Request) {
             prompt += `\n\nREPORT TEXT:\n${text}`;
             result = await model.generateContent(prompt);
         } else if (fileUrl) {
-            // For file URLs, we would ideally fetch the file content.
-            // Gemini 1.5 Flash supports multimodal input, but we need to pass the file data.
-            // For now, if it's a URL, we might need to fetch it first or pass it if it's a supported URI scheme.
-            // Given the complexity of fetching and passing file data securely, and the user's likely use case of text or simple file upload,
-            // we will focus on text. If fileUrl is provided, we'll try to fetch the text content if possible, or ask for text.
-
-            // NOTE: For this implementation, we will assume the frontend extracts text from the file or sends text.
-            // If the user uploads a file, the frontend should ideally convert it to text or base64.
-            // However, since we are in a rush, let's try to fetch the text content if it's a text file.
+            // SSRF gate: https-only allowlist (Appwrite storage + same-origin
+            // file previews). No private IPs, no metadata endpoints, no
+            // file://, no redirect hops off-allowlist.
+            if (typeof fileUrl !== "string" || !isUrlAllowed(fileUrl)) {
+                return NextResponse.json(
+                    { success: false, error: "File URL not allowed" },
+                    { status: 400 }
+                );
+            }
 
             try {
-                const response = await fetch(fileUrl);
-                const fileText = await response.text();
+                // 5 MB / 5 s caps so a hostile URL can't exhaust memory/time.
+                const fileText = await fetchWithLimits(fileUrl, {
+                    maxBytes: 5 * 1024 * 1024,
+                    timeoutMs: 5000,
+                });
                 prompt += `\n\nREPORT TEXT:\n${fileText.substring(0, 10000)}`; // Limit text length
                 result = await model.generateContent(prompt);
             } catch (e) {

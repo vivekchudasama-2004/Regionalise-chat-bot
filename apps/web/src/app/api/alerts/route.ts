@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@/lib/db/neon';
-import { requireUserId } from '@/lib/api/server';
+import { sql } from '@/shared/lib/db/neon';
+import { requireUserId } from '@/shared/lib/api/server';
 
 // All verbs verify the Appwrite JWT and derive the userId server-side.
 // Client-supplied userIds are ignored (IDOR protection).

@@ -1,0 +1,109 @@
+/* CTA + footer — flat solid block, hairline footer. */
+
+.cta {
+  padding: 0 1.5rem 6rem;
+}
+
+@media (min-width: 768px) {
+  .cta {
+    padding: 0 1.5rem 8rem;
+  }
+}
+
+.cta__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  border-radius: var(--md-sys-shape-xl);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  padding: 3.5rem 2rem;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .cta__inner {
+    padding: 5rem 2rem;
+  }
+}
+
+.cta__title {
+  max-width: 36rem;
+  margin: 0 auto;
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.cta__lede {
+  max-width: 28rem;
+  margin: 1rem auto 0;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.cta__button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  padding: 0.75rem 1.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--md-sys-motion-duration-short) ease;
+}
+
+.cta__button:hover {
+  background: color-mix(in oklch, var(--md-sys-color-surface) 85%, transparent);
+}
+
+.cta__button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.cta__note {
+  margin-top: 1.25rem;
+  font-size: 0.8125rem;
+  opacity: 0.6;
+}
+
+.footer {
+  border-top: 1px solid var(--lab-border);
+  padding: 2.5rem 1.5rem;
+}
+
+.footer__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .footer__inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.footer__disclaimer {
+  max-width: 28rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--lab-muted);
+}
+
+.footer__copyright {
+  font-size: 0.8125rem;
+  color: var(--lab-muted);
+}

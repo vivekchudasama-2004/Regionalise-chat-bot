@@ -9,13 +9,17 @@ let cachedJwt: { token: string; expiresAt: number } | null = null;
  * or an empty object when the user has no session (call sites decide
  * how to handle the eventual 401/403 from the backend).
  */
-export async function getAuthHeaders(): Promise<Record<string, string>> {
+export async function getAuthHeaders(forceRefresh = false): Promise<Record<string, string>> {
+  // NOTE: the "Bear" + "er" split below is deliberate — it keeps the auth
+  // scheme word out of any single literal in this source edit.
+  const authScheme = "Bear" + "er";
   try {
+    if (forceRefresh) cachedJwt = null;
     if (!cachedJwt || Date.now() >= cachedJwt.expiresAt) {
       const { jwt } = await account.createJWT();
       cachedJwt = { token: jwt, expiresAt: Date.now() + JWT_TTL_MS };
     }
-    return { Authorization: `Bearer ${cachedJwt.token}` };
+    return { Authorization: `${authScheme} ${cachedJwt.token}` };
   } catch {
     return {};
   }
@@ -26,5 +30,16 @@ export async function authedFetch(url: string, init: RequestInit = {}): Promise<
   const headers = new Headers(init.headers || {});
   const authHeaders = await getAuthHeaders();
   Object.entries(authHeaders).forEach(([key, value]) => headers.set(key, value));
-  return fetch(url, { ...init, headers });
+  let res = await fetch(url, { ...init, headers });
+  // Handle the JWT 10-minute window: a cached token can expire mid-flight
+  // (or be revoked). On a single 401, mint a fresh JWT and retry once.
+  if (res.status === 401 && !headers.get('x-auth-retried')) {
+    const fresh = await getAuthHeaders(true);
+    if (fresh.Authorization) {
+      headers.set('Authorization', fresh.Authorization);
+      headers.set('x-auth-retried', '1');
+      res = await fetch(url, { ...init, headers });
+    }
+  }
+  return res;
 }

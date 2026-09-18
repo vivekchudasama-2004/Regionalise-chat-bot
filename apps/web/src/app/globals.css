@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* DS-01: single source of color truth. All hex values live in tokens.css;
+   everything below consumes var(--md-sys-*) tokens. */
+@import "./tokens.css";
 
 /* Re-enable the legacy v3 config under Tailwind v4 (custom colors,
    keyframes like float/shimmer/meteor, and glow shadows were silently
@@ -7,13 +10,13 @@
 
 @layer theme {
   :root {
-    /* Medical Futurism Color Palette */
-    --color-white: #FFFFFF;
-    --color-soft-gray: #F8F9FA;
-    --color-deep-teal: #0F766E;
-    --color-electric-blue: #3B82F6;
-    --color-teal-light: #14B8A6;
-    --color-blue-light: #60A5FA;
+    /* Medical Futurism palette (DS-01: values resolve via tokens.css) */
+    --color-white: var(--md-sys-color-surface-container-lowest);
+    --color-soft-gray: var(--md-sys-color-surface-container-low);
+    --color-deep-teal: var(--md-sys-color-primary-ink);
+    --color-electric-blue: var(--md-sys-color-secondary);
+    --color-teal-light: var(--md-sys-color-primary);
+    --color-blue-light: var(--md-sys-color-secondary-container);
 
     /* Semantic Colors - Light Mode */
     --background: 210 40% 98%;
@@ -43,7 +46,7 @@
   :root.dark {
     /* Semantic Colors - Dark Mode (Deep Blue/Slate base) */
     --background: 222 47% 6%;
-    /* #080c14 - Very dark slate */
+    /* Very dark slate */
     --foreground: 210 40% 98%;
     --card: 222 47% 8%;
     /* Slightly lighter than bg */
@@ -77,7 +80,7 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--md-sys-font-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -133,6 +136,69 @@
   }
 
   /* Input Fields */
+  /* Composer input — thin/light per DECISIONS.md: flat paper surface,
+     hairline border, no translucency, no glow, motion <= 200ms.
+     Replaces the old glass treatment. */
+  .composer-input {
+    @apply w-full px-4 py-3 rounded-xl outline-none;
+    background: var(--md-sys-color-surface-flat);
+    border: 1px solid var(--md-sys-color-border);
+    color: var(--md-sys-color-ink);
+    transition: border-color var(--md-sys-motion-duration-short) ease;
+  }
+
+  :root.dark .composer-input {
+    background: var(--md-sys-color-night-900);
+    border-color: var(--md-sys-color-border);
+    color: var(--md-sys-color-ink);
+  }
+
+  .composer-input:focus {
+    border-color: var(--md-sys-color-accent);
+  }
+
+  .composer-input:disabled {
+    opacity: 0.6;
+  }
+
+  /* Composer send / stop — flat solid surfaces, no gradient, no ripple,
+     no translate; hover is a brightness shift only (motion budget). */
+  .composer-btn {
+    @apply py-3 px-6 rounded-xl font-semibold flex items-center justify-center;
+    background: var(--md-sys-color-accent);
+    color: var(--md-sys-color-on-primary);
+    transition: background-color var(--md-sys-motion-duration-short) ease;
+  }
+
+  .composer-btn:hover:not(:disabled) {
+    background: var(--md-sys-color-accent-strong);
+  }
+
+  :root.dark .composer-btn {
+    background: var(--md-sys-color-accent-strong);
+    color: var(--md-sys-color-night-950);
+  }
+
+  .composer-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-accent);
+    outline-offset: 2px;
+  }
+
+  .composer-btn--stop {
+    background: var(--md-sys-color-surface-flat);
+    color: var(--md-sys-color-ink);
+    border: 1px solid var(--md-sys-color-border);
+  }
+
+  .composer-btn--stop:hover:not(:disabled) {
+    background: var(--md-sys-color-surface-raised);
+  }
+
+  .composer-btn--stop:focus-visible {
+    outline-color: var(--md-sys-color-accent);
+  }
+
+  /* Retained for the reports page CTA; not used by the chat composer. */
   .input-glass {
     @apply w-full px-4 py-3 rounded-xl outline-none transition-all duration-300;
     background: rgba(255, 255, 255, 0.5);
@@ -158,7 +224,7 @@
 
   /* Chat Bubbles */
   .chat-bubble-user {
-    background: linear-gradient(135deg, #3B82F6 0%, #6366F1 100%);
+    background: linear-gradient(135deg, var(--md-sys-color-info) 0%, var(--md-sys-color-indigo) 100%);
     color: white;
     border-radius: 20px 20px 4px 20px;
     box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
@@ -197,7 +263,7 @@
 
   /* Button Gradients */
   .btn-gradient-primary {
-    background: linear-gradient(135deg, #0F766E 0%, #3B82F6 100%);
+    background: linear-gradient(135deg, var(--md-sys-color-primary-ink) 0%, var(--md-sys-color-info) 100%);
     color: white;
     transition: all 0.3s ease;
   }
@@ -235,7 +301,7 @@
   }
 
   :root.dark .bg-gradient-medical {
-    background: linear-gradient(to bottom right, #080c14, #0f172a, #0f172a);
+    background: linear-gradient(to bottom right, var(--md-sys-color-night-950), var(--md-sys-color-night-900), var(--md-sys-color-night-900));
   }
 
   .bg-grid-pattern {
@@ -285,7 +351,7 @@
   /* ===== BUTTONS ===== */
   .btn-primary {
     @apply w-full py-3 px-6 rounded-xl font-semibold transition-all duration-300;
-    background: linear-gradient(135deg, #0F766E 0%, #14B8A6 100%);
+    background: linear-gradient(135deg, var(--md-sys-color-primary-ink) 0%, var(--md-sys-color-teal-bright) 100%);
     color: white;
     box-shadow: 0 4px 15px rgba(20, 184, 166, 0.3);
   }
@@ -413,7 +479,7 @@
   .typing-dot {
     width: 8px;
     height: 8px;
-    background: linear-gradient(135deg, #14b8a6, #3b82f6);
+    background: linear-gradient(135deg, var(--md-sys-color-teal-bright), var(--md-sys-color-info));
     border-radius: 50%;
     animation: typing-bounce 1.4s ease-in-out infinite;
   }
@@ -494,7 +560,7 @@
   .streaming-cursor::after {
     content: '▊';
     display: inline-block;
-    color: #14b8a6;
+    color: var(--md-sys-color-teal-bright);
     animation: cursor-blink 0.8s step-end infinite;
     margin-left: 2px;
   }
@@ -532,7 +598,7 @@
   /* ===== GRADIENT BUTTON ===== */
   .btn-gradient {
     @apply py-3 px-6 rounded-xl font-semibold transition-all duration-300;
-    background: linear-gradient(135deg, #0F766E 0%, #3B82F6 100%);
+    background: linear-gradient(135deg, var(--md-sys-color-primary-ink) 0%, var(--md-sys-color-info) 100%);
     color: white;
     box-shadow: 0 4px 15px rgba(20, 184, 166, 0.3);
   }
@@ -589,21 +655,22 @@
   }
 
   /* ===== FOCUS VISIBLE STYLES FOR ACCESSIBILITY ===== */
+  /* A11Y-01: visible ring 3px primary-ink (text-safe teal), light + dark. */
   *:focus-visible {
-    outline: 2px solid #14b8a6;
+    outline: 3px solid var(--md-sys-color-primary-ink);
     outline-offset: 2px;
     border-radius: 4px;
   }
 
   /* ===== TOAST VARIABLES ===== */
   :root {
-    --toast-bg: #ffffff;
-    --toast-color: #1e293b;
+    --toast-bg: var(--md-sys-color-surface-container-lowest);
+    --toast-color: var(--md-sys-color-neutral-800);
   }
 
   :root.dark {
-    --toast-bg: #1e293b;
-    --toast-color: #f1f5f9;
+    --toast-bg: var(--md-sys-color-neutral-800);
+    --toast-color: var(--md-sys-color-neutral-100);
   }
 
   /* ===== MISSING DARK-MODE UTILITIES =====
@@ -630,7 +697,7 @@
   }
 
   .text-secondary-dark {
-    color: #94a3b8;
+    color: var(--md-sys-color-neutral-400);
   }
 
   .custom-scrollbar {

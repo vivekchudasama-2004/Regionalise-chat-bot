@@ -1,0 +1,120 @@
+/* features/landing/components/Capabilities/Capabilities.css — external stylesheet.
+ * WHY: numbered rows (not card grids) per structure verdict; sentence-case,
+ * mono index numerals (NotebookLM reference). Tokens only, no hex. */
+
+.lab-section {
+  border-top: 1px solid var(--lab-border);
+  padding: 6rem 1.5rem;
+}
+
+.lab-section--tint {
+  background: var(--lab-surface-2);
+}
+
+.lab-section__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+}
+
+/* Shared section heading (quiet, type-led: sentence-case kicker, no eyebrow
+ * tracking). Owned here so every landing section reads as one system. */
+.lab-section__title {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lab-ink);
+}
+
+.lab-section__lede {
+  margin-top: 0.75rem;
+  max-width: 36rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--lab-muted);
+}
+
+.lab-section--tinted {
+  background: var(--lab-surface-2);
+}
+
+.lab-rows {
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+}
+
+.lab-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--lab-border);
+  padding: 1.25rem 0;
+}
+
+.lab-row:last-child {
+  border-bottom: 1px solid var(--lab-border);
+}
+
+.lab-row__index {
+  width: 2.5rem;
+  flex-shrink: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 0.875rem;
+  color: var(--lab-muted);
+}
+
+.lab-row__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-md);
+  background: var(--lab-surface-2);
+  color: var(--lab-muted);
+}
+
+.lab-row__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.lab-row__title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lab-ink);
+}
+
+.lab-row__desc {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--lab-muted);
+}
+
+.lab-row__arrow {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--lab-muted);
+}
+
+/* Shared icon size — sections reference .lab-icon so icon metrics have one
+ * rule instead of per-component duplicates. */
+.lab-icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lab-icon--sm {
+  width: 1rem;
+  height: 1rem;
+}

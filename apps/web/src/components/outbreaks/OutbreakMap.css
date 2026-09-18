@@ -1,9 +1,0 @@
-/* Outbreak map — extracted from inline styles */
-
-.map-bg {
-  background: #f1f5f9;
-}
-
-:root.dark .map-bg {
-  background: #0f172a;
-}

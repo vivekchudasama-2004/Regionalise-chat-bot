@@ -1,0 +1,95 @@
+/* features/landing/components/Hero/Hero.css — external stylesheet.
+ * WHY: component file owns structure; every visual value lives here, read
+ * from design tokens. One rule covers both colour modes because token values
+ * flip under :root.dark. No hex, no framework utilities. */
+
+.hero {
+  padding: 4rem 1.5rem 5rem;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-ink);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding: 6rem 1.5rem 7rem;
+  }
+}
+
+.hero__grid {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  display: grid;
+  gap: 3.5rem;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .hero__grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 2.5rem;
+  }
+}
+
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--md-sys-color-border);
+  background: var(--md-sys-color-surface-flat);
+  border-radius: var(--md-sys-shape-full);
+  padding: 0.375rem 0.875rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-muted);
+  margin-bottom: 1.25rem;
+}
+
+.hero__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-accent);
+}
+
+.hero__title {
+  font-family: var(--md-sys-font-sans);
+  font-size: 3rem;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--md-sys-color-ink);
+  margin: 0;
+}
+
+.hero__lede {
+  margin-top: 1.5rem;
+  max-width: 28rem;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: var(--md-sys-color-muted);
+}
+
+.hero__actions {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .hero__actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.hero__stats {
+  margin-top: 3rem;
+  display: flex;
+  max-width: 28rem;
+  padding: 0;
+}
+
+.hero__stats > * + * {
+  border-left: 1px solid var(--md-sys-color-border);
+}

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { SESSION_COOKIE_NAME, verifySession } from '@/shared/lib/auth/session';
 
 // Paths that require authentication
 const protectedPaths = [
@@ -18,26 +19,27 @@ const publicPaths = [
     '/reset-password'
 ];
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // Check if the path is protected
     const isProtected = protectedPaths.some(path => pathname.startsWith(path));
 
-    // Get the session cookie (Firebase Auth cookie)
-    // Note: In a real app, we'd verify this token, but for middleware speed
-    // we just check for existence. Client-side auth will verify validity.
-    const hasSession = request.cookies.has('session');
+    // Verify the HMAC-signed session cookie minted by /api/auth/session.
+    // A forged or client-written `session=1` value fails verification —
+    // existence alone is never trusted.
+    const raw = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const sessionUserId = await verifySession(raw);
 
-    // Redirect to login if accessing protected route without session
-    if (isProtected && !hasSession) {
+    // Redirect to login if accessing protected route without a valid session
+    if (isProtected && !sessionUserId) {
         const url = new URL('/login', request.url);
         url.searchParams.set('redirect', pathname);
         return NextResponse.redirect(url);
     }
 
     // Redirect to dashboard if accessing auth pages while logged in
-    if (hasSession && (pathname === '/login' || pathname === '/signup')) {
+    if (sessionUserId && (pathname === '/login' || pathname === '/signup')) {
         return NextResponse.redirect(new URL('/dashboard', request.url));
     }
 
