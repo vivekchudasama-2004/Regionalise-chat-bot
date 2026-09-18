@@ -1,52 +1,198 @@
-# Dependencies
+# ==========================================
+# Dependencies & Package Managers
+# ==========================================
 node_modules/
+.pnp/
+.pnp.js
+.pnpm-store/
+
+# ==========================================
+# Python & Virtual Environments
+# ==========================================
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
 .venv/
 venv/
+env/
+ENV/
+env.bak/
+venv.bak/
 
-# Next.js
+# Python packaging & distribution
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Python test, coverage & lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+
+# ==========================================
+# Next.js & Frontend Build
+# ==========================================
 .next/
 out/
-build/
-dist/
+.turbo/
+.vercel/
 tsconfig.tsbuildinfo
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
 
-# Environment variables
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
 .env
 .env.local
 .env.*.local
+*.env
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+credentials.json
+client_secret*.json
+service-account*.json
 
-# IDEs
+# ==========================================
+# IDEs & Operating System
+# ==========================================
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# ML artifacts & data (real weights live on the HF Hub)
-ml/artifacts/
-ml/data/
-
-# Gradio / OS
-.gradio/
+*~
+*.sublime-project
+*.sublime-workspace
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
 
-# Logs
+# ==========================================
+# Logs & Debugging
+# ==========================================
 *.log
 logs/
-
-# Runtime state (chroma index, uploads, TTS output) — rebuildable/volume-mounted
-apps/api/chroma_db/
-apps/api/static/audio/*.mp3
-apps/api/temp_recording.webm
-
-# Large runtime data (PDFs live in knowledge-base/raw; hospital CSV from backup/source)
-apps/api/data/*.pdf
-
-# Root-level run logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 status_log.txt
 git_log_full.txt
 
-# Archived legacy material
+# ==========================================
+# ML Models, Weights & Datasets
+# (Real weights and large datasets live on HF Hub or cloud storage)
+# ==========================================
+ml/artifacts/
+ml/data/
+model/
+model_4bit/
+dataset/
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.h5
+*.ckpt
+
+# ==========================================
+# Application Runtime State & Database
+# (Rebuildable indices, local storage, uploads, TTS output)
+# ==========================================
+*.sqlite3
+*.sqlite3-journal
+*.db-shm
+*.db-wal
+chroma_db/
+apps/api/chroma_db/
+apps/api/static/audio/*.mp3
+apps/api/static/audio/*.wav
+apps/api/temp_recording.*
+apps/api/data/*.pdf
+.gradio/
+
+# ==========================================
+# AI Agents, Tools & Scratch / Temporary Dumps
+# ==========================================
+artifacts/
+.arbr/
+.gemini/
+.doc-tmp/
+.dx/
+.planner_tmp/
+.pm_scratch/
+.qa/
+.hermes_scratch/
+.knowledge-base-tmp/
+.knowledge_graph_data/
+.knowledge_graph_schema/
+.rag_tmp/
+.rag_data/
+.rag_schema/
+.rag_cache/
+.llm_cache/
+.llm_history/
+
+# Scratch scripts, worker context dumps, and triage parser artifacts
+_task_dump.txt
+_worker_context.txt
+worker_context.md
+comments.txt
+*.marker_test.txt
+.marker_test.txt
+.hermes-parse.js
+i18n_keydiff.json
+i18n_quality.json
+triage_parse*.py
+parsekanban.py
+apps/web/parsekanban.py
+apps/api/=14.0.0
+apps/api/_check_env.py
+apps/api/scripts/_detached_eval.py
+scripts/parse_my_task.py
+scripts/read_task.py
+
+# Temporary office and editor backups
+~$*
+*.bak
+*.backup
+*.old
+*.orig
+
+# ==========================================
+# Legacy & Archive
+# ==========================================
 archive/
