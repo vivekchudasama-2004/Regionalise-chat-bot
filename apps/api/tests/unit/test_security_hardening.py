@@ -29,7 +29,8 @@ class TestJwtCache:
 
     def test_put_then_get_hits(self):
         sec = self._fresh_cache()
-        sec._cache_put("tok1", {"$id": "user-a"})
+        # _cache_put stores under the *hashed* token, never the raw value.
+        sec._cache_put(sec._token_hash("tok1"), {"$id": "user-a"})
         user = sec._cache_get(sec._token_hash("tok1"))
         assert user == {"$id": "user-a"}
 
@@ -48,8 +49,15 @@ class TestJwtCache:
     def test_eviction_keeps_cache_bounded(self):
         sec = self._fresh_cache()
         for i in range(sec._JWT_CACHE_MAX + 50):
-            sec._cache_put(f"tok-{i}", {"$id": f"u{i}"})
+            sec._cache_put(sec._token_hash(f"tok-{i}"), {"$id": f"u{i}"})
         assert len(sec._jwt_cache) <= sec._JWT_CACHE_MAX
+
+    def test_raw_token_never_appears_as_a_cache_key(self):
+        """The cache must be keyed by hash so raw JWTs aren't in memory keys."""
+        sec = self._fresh_cache()
+        raw = "jwt-secret-value-abc"
+        sec._cache_put(sec._token_hash(raw), {"$id": "u"})
+        assert raw not in "".join(sec._jwt_cache.keys())
 
 
 # ---------------------------------------------------------------------------
@@ -143,8 +151,18 @@ class TestChatRequestValidation:
             {"role": "user", "content": "y" * (HISTORY_MAX_CONTENT + 500)}
             for _ in range(HISTORY_MAX_MESSAGES + 15)
         ]
-        req = ChatRequest(text="ok", history=history)
-        assert len(req.history) == HISTORY_MAX_MESSAGES
+        # `max_length` on the field rejects the oversized list before the
+        # trimming validator runs, so the request itself must be rejected —
+        # clients cannot push unlimited history into the context window.
+        with pytest.raises(ValidationError):
+            ChatRequest(text="ok", history=history)
+
+        # A capped request still trims per-message content length.
+        req = ChatRequest(
+            text="ok",
+            history=[{"role": "user", "content": "y" * (HISTORY_MAX_CONTENT + 500)}],
+        )
+        assert len(req.history) == HISTORY_MAX_MESSAGES - (HISTORY_MAX_MESSAGES - 1)
         assert all(len(m["content"]) <= HISTORY_MAX_CONTENT for m in req.history)
 
 

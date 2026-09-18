@@ -14,7 +14,7 @@ async def search_hospitals(
     city: Optional[str] = Query(None, description="Filter by city"),
     lat: Optional[float] = Query(None, description="Latitude for proximity search"),
     lng: Optional[float] = Query(None, description="Longitude for proximity search"),
-    limit: int = 10,
+    limit: int = Query(10, ge=1, le=50, description="Max results (capped at 50)"),
 ):
     """Search for hospitals based on query and city."""
     # Log the search in background (fire-and-forget)

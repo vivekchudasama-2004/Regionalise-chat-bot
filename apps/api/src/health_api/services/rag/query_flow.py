@@ -18,6 +18,16 @@ from fastapi.concurrency import run_in_threadpool
 from health_api.services.llm.client import get_chat_llm
 from health_api.services.rag.retriever import retrieve_reranked
 
+# Prompt version pin (evals FAQ: version and manage prompts).
+# WHY: every eval run stamps this version into its report, so a score change
+# can always be traced to a prompt edit vs a model/retrieval change.
+# RULE: bump the version + append the changelog line on ANY edit to a prompt
+# constant below; never edit a prompt and keep the old version.
+PROMPT_VERSION = "v1"
+PROMPT_CHANGELOG = [
+    "v1 (2026-09-17): initial versioned snapshot of CONDENSE/ANSWER/follow-up prompts.",
+]
+
 # Condensing turns a follow-up ("aur bhi batao") into a standalone question
 # using recent history. Runs ONLY when history exists. Tiny prompt + capped
 # max_tokens: this is a rewriting task, not a generation task — and it routes

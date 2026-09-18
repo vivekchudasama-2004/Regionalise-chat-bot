@@ -1,15 +1,39 @@
-﻿from fastapi import HTTPException, Body
+﻿from fastapi import HTTPException
+from pydantic import BaseModel, Field, field_validator
 from typing import List
 from deep_translator import GoogleTranslator
 
+MAX_TRANSLATE_TEXTS = 20
+MAX_TRANSLATE_CHARS_PER_TEXT = 2000
 
-async def translate_text(
-    texts: List[str] = Body(..., embed=True), 
-    target_lang: str = Body(..., embed=True)
-):
+
+class TranslateRequest(BaseModel):
+    texts: List[str] = Field(..., min_length=1, max_length=MAX_TRANSLATE_TEXTS)
+    target_lang: str = Field(..., min_length=2, max_length=10)
+
+    @field_validator("texts")
+    @classmethod
+    def _cap_text_lengths(cls, v: List[str]) -> List[str]:
+        for t in v:
+            if len(t) > MAX_TRANSLATE_CHARS_PER_TEXT:
+                raise ValueError(
+                    f"each text capped at {MAX_TRANSLATE_CHARS_PER_TEXT} chars"
+                )
+        return v
+
+    @field_validator("target_lang")
+    @classmethod
+    def _norm_lang(cls, v: str) -> str:
+        return v.strip().lower()[:10]
+
+
+async def translate_text(payload: TranslateRequest):
     """
     Translate a list of strings to the target language using deep-translator (Free, no API key).
     """
+    texts = payload.texts
+    target_lang = payload.target_lang
+
     try:
         if not texts:
             return {"translated_texts": []}

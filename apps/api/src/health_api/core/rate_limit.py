@@ -102,6 +102,18 @@ def _make_limiter(scope: str, limit: int, window_seconds: float):
 # chat:   20 req/min/user — paid LLM calls behind each one.
 # upload: 5 req/hour/user  — CPU-heavy embedding per file batch.
 # speech: 30 req/min/user  — ffmpeg + external network services.
+# report: 10 req/min/user  — paid LLM analysis per call.
+# translate: 60 req/min/user — free upstream but abuse-prone fan-out.
+# hospitals: 120 req/min/user — cheap local CSV search, abuse cap only.
+# admin: 60 req/min/user — authenticated dashboard polling, abuse cap only.
+# auth: 5 req/min/ip — OTP send/verify brute-force protection (ATTACK-CLASS: credential stuffing).
+# notify: 30 req/min/user — fire-and-forget login webhook, abuse cap only.
 chat_rate_limit = _make_limiter("chat", limit=20, window_seconds=60)
 upload_rate_limit = _make_limiter("upload", limit=5, window_seconds=3600)
 speech_rate_limit = _make_limiter("speech", limit=30, window_seconds=60)
+report_rate_limit = _make_limiter("report", limit=10, window_seconds=60)
+translate_rate_limit = _make_limiter("translate", limit=60, window_seconds=60)
+hospitals_rate_limit = _make_limiter("hospitals", limit=120, window_seconds=60)
+admin_rate_limit = _make_limiter("admin", limit=60, window_seconds=60)
+auth_rate_limit = _make_limiter("auth", limit=5, window_seconds=60)
+notify_rate_limit = _make_limiter("notify", limit=30, window_seconds=60)

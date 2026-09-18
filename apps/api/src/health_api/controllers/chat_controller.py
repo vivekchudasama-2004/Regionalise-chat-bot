@@ -98,8 +98,29 @@ def _replay_slices(text: str, step: int = 80):
 # compose the LLM with LCEL internals a failover wrapper can't proxy);
 # the RAG paths use the full NIM→Lightning failover wrapper.
 
-# Global Cache for DataFrames
-DF_CACHE = {}
+# Global Cache for DataFrames — bounded LRU (unbounded dict = memory leak:
+# every distinct CSV path pins a full DataFrame forever).
+from collections import OrderedDict as _OrderedDict
+import threading as _threading
+DF_CACHE: _OrderedDict = _OrderedDict()
+_DF_CACHE_MAX_ENTRIES = 8
+_DF_CACHE_LOCK = _threading.Lock()
+
+
+def _df_cache_get(key: str):
+    with _DF_CACHE_LOCK:
+        df = DF_CACHE.get(key)
+        if df is not None:
+            DF_CACHE.move_to_end(key)  # mark recently used
+        return df
+
+
+def _df_cache_put(key: str, df) -> None:
+    with _DF_CACHE_LOCK:
+        DF_CACHE[key] = df
+        DF_CACHE.move_to_end(key)
+        while len(DF_CACHE) > _DF_CACHE_MAX_ENTRIES:
+            DF_CACHE.popitem(last=False)  # evict least-recently-used
 
 async def chat_endpoint(request: ChatRequest):
     from fastapi.concurrency import run_in_threadpool

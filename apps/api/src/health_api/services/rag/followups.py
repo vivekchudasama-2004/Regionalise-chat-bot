@@ -5,6 +5,11 @@ follow-up questions. Failure is non-fatal — the UI simply shows none.
 """
 from health_api.services.llm.client import get_chat_llm
 
+# Versioned with query_flow.PROMPT_VERSION (single prompt-version pin for the
+# whole answer path). WHY: eval reports stamp one version covering condense,
+# answer, and follow-up prompts together.
+FOLLOWUP_PROMPT_VERSION = "v1"
+
 _PROMPT = """Based on this health-assistant exchange, propose exactly 3 short follow-up \
 questions the user might naturally ask next.
 

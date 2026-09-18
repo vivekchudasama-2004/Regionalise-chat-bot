@@ -25,18 +25,28 @@ from health_api.routes import (
 
 app = FastAPI(title=API_TITLE)
 
+# Pipeline order (project-standards §8): CORS -> request-id/log -> compress.
+# NOTE: Starlette runs later-added middleware FIRST, so RequestIDMiddleware is
+# added last to execute first on the way in.
+install_cors(app)
+
 # Compress JSON responses (hospital list / analytics payloads shrink ~5-10x).
 # SSE streams are excluded by minimum_size + streaming semantics.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-install_cors(app)
+from health_api.core.observability import RequestIDMiddleware, metrics_snapshot, render_prometheus
+
+app.add_middleware(RequestIDMiddleware)
 
 # TTS chunk files are served by URL so clients can start playback of sentence 1
 # while the rest are still generating (see /api/speech/tts/chunks).
 _STATIC_AUDIO_DIR = os.path.join(os.getcwd(), "static", "audio")
 if not os.path.exists(_STATIC_AUDIO_DIR):
     os.makedirs(_STATIC_AUDIO_DIR, exist_ok=True)
-app.mount("/static/audio", StaticFiles(directory=_STATIC_AUDIO_DIR), name="static_audio")
+# html=False: never serve directory indexes or auto index.html from the
+# TTS output dir — only exact file URLs created by generate_speech_async.
+# (Default html=True would render an attacker-uploadable listing surface.)
+app.mount("/static/audio", StaticFiles(directory=_STATIC_AUDIO_DIR, html=False), name="static_audio")
 
 # Include route routers (prefixes/dependencies are defined in routes/)
 app.include_router(ingest_routes.router)
@@ -53,6 +63,19 @@ app.include_router(admin_routes.router)
 @app.get("/")
 async def root():
     return {"message": "Data-Aware RAG System API is running"}
+
+
+@app.get("/metrics")
+async def metrics():
+    """Prometheus exposition (no auth: non-secret counters only) + JSON fallback."""
+    from fastapi.responses import PlainTextResponse
+
+    return PlainTextResponse(render_prometheus(), media_type="text/plain; version=0.0.4")
+
+
+@app.get("/metrics.json")
+async def metrics_json():
+    return {"metrics": metrics_snapshot()}
 
 
 @app.get("/health")

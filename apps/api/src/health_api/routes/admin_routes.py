@@ -1,11 +1,17 @@
 from fastapi import APIRouter, Depends
 
 from health_api.controllers import admin_controller, chat_controller
+from health_api.core.rate_limit import admin_rate_limit
 from health_api.core.security import require_admin
 
 # Every /api/admin/* endpoint requires a verified Appwrite JWT belonging to a
 # user whose prefs.role == "admin" — enforced once at the router level.
-router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+# Shared abuse limiter applies on top of auth (project-standards §6 + §8).
+router = APIRouter(
+    prefix="/api/admin",
+    tags=["admin"],
+    dependencies=[Depends(require_admin), Depends(admin_rate_limit)],
+)
 
 # Users
 router.add_api_route("/users", admin_controller.get_all_users, methods=["GET"])
