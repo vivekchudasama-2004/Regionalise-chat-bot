@@ -1,0 +1,125 @@
+/* features/legal/legal.css — editorial legal pages (v2).
+ * Theme-aware paper document: dotted canvas, display title, mono meta,
+ * ember links. Follows the toggle via flip tokens in both themes.
+ * Tokens only, no hex. */
+
+.legal {
+  min-height: 100dvh;
+  background: var(--health-ai-paper);
+  background-image: radial-gradient(var(--health-ai-line) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  color: var(--health-ai-ink);
+}
+
+.legal__inner {
+  margin: 0 auto;
+  max-width: 768px;
+  padding: 48px 20px 96px;
+}
+
+@media (min-width: 1024px) {
+  .legal__inner {
+    padding: 72px 32px 128px;
+  }
+}
+
+.legal__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-target-min);
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--health-ai-ember-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.legal__back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.legal__back:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.legal__title {
+  margin: 20px 0 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(34px, 5.4vw, 52px);
+  line-height: 1.02;
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+  color: var(--health-ai-ink);
+}
+
+.legal__meta {
+  margin: 14px 0 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--health-ai-muted);
+}
+
+.legal__rule {
+  margin: 28px 0 0;
+  border: none;
+  border-top: 1px solid var(--health-ai-line);
+}
+
+.legal__h {
+  margin: 40px 0 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-ink);
+}
+
+.legal__p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--health-ai-ink);
+  opacity: 0.88;
+  text-wrap: pretty;
+}
+
+.legal__list {
+  margin: 12px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+}
+
+.legal__li {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--health-ai-ink);
+  opacity: 0.88;
+}
+
+.legal__li::marker {
+  color: var(--health-ai-ember-deep);
+}
+
+.legal__link {
+  color: var(--health-ai-ember-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.legal__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal__link:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+  border-radius: var(--md-sys-shape-xs);
+}

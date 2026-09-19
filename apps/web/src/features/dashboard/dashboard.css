@@ -1,0 +1,108 @@
+/* features/dashboard/dashboard.css — command-center grid (v2 console redesign).
+ * Layout only; console surfaces live in command-kit.css (always dark).
+ * 4 stat cards → 2-up duo (donut + bars) → trio (activity + health + pulse).
+ * Single column on phones, full grids from 768px / 1200px. */
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .dash-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.dash-duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (min-width: 1024px) {
+  .dash-duo {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+}
+
+.dash-trio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (min-width: 1024px) {
+  .dash-trio {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+}
+
+.ck-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--health-ai-muted-night);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ck-jump:hover {
+  color: var(--health-ai-ember-soft);
+}
+
+.ck-jump:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.ck-jump__icon {
+  width: 15px;
+  height: 15px;
+}
+
+.ck-pill--live {
+  color: var(--health-ai-ember-soft);
+}
+
+.ck-pill--live::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember-soft);
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+
+.ck-pulse__cap {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-empty__cta {
+  margin-top: 16px;
+}

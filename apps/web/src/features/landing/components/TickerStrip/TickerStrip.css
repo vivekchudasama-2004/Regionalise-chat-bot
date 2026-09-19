@@ -1,0 +1,51 @@
+/* features/landing/components/TickerStrip/TickerStrip.css — proof ticker.
+ * Hierarchy: .tickerstrip (night band) > __inner (scroll row) > __item +
+ * __sep. Mono, ember separators, static. Tokens only, no hex. */
+
+.tickerstrip {
+  background: var(--health-ai-night);
+  color: var(--health-ai-on-night);
+  border-top: 1px solid var(--health-ai-line-night);
+  border-bottom: 1px solid var(--health-ai-line-night);
+  overflow-x: clip;
+}
+
+.tickerstrip__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 0 var(--md-sys-container-padding-mobile);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 56px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tickerstrip__inner::-webkit-scrollbar {
+  display: none;
+}
+
+.tickerstrip__item {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--health-ai-on-night);
+}
+
+.tickerstrip__sep {
+  margin: 0 18px;
+  color: var(--health-ai-ember-soft);
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) {
+  .tickerstrip__inner {
+    padding: 0 var(--md-sys-container-padding-desktop);
+    justify-content: center;
+  }
+}

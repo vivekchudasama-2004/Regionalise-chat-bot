@@ -1,0 +1,383 @@
+/* features/profile/profile-console.css — account console (v2 redesign).
+ * Identity hero is always-dark (invariant tokens); settings sections are
+ * theme-aware cards (flip tokens) with ember selection. Tokens only. */
+
+.prof-hero {
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: 22px;
+  background: var(--health-ai-night);
+  background-image: radial-gradient(var(--health-ai-line-night) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  color: var(--health-ai-on-night);
+  padding: 26px 22px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.65);
+}
+
+@media (min-width: 768px) {
+  .prof-hero {
+    padding: 32px;
+  }
+}
+
+.prof-avatar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.prof-avatar__face {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-night-soft);
+  border: 3px solid var(--health-ai-line-night);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--health-ai-on-night);
+  overflow: hidden;
+}
+
+.prof-avatar__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prof-avatar__cam {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  border: 2px solid var(--health-ai-night);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.prof-avatar__cam:hover {
+  background: var(--health-ai-ember-soft);
+  color: var(--health-ai-night);
+}
+
+.prof-hero__name {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(22px, 3.4vw, 30px);
+  letter-spacing: var(--health-ai-display-tracking);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-on-night);
+}
+
+.prof-hero__email {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--health-ai-muted-night);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prof-hero__role {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-soft);
+  border: 1px solid var(--health-ai-line-night);
+  background: var(--health-ai-night-soft);
+  border-radius: var(--md-sys-shape-full);
+  padding: 5px 12px;
+}
+
+.prof-sec {
+  margin-top: 14px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container-lowest);
+  padding: 22px 20px;
+}
+
+@media (min-width: 768px) {
+  .prof-sec {
+    margin-top: 16px;
+    padding: 28px;
+  }
+}
+
+.prof-sec__title {
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--health-ai-ink);
+}
+
+.prof-sec__title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--health-ai-ember-deep);
+}
+
+.prof-label {
+  display: block;
+  margin: 0 0 8px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted);
+}
+
+.prof-input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-paper);
+  color: var(--health-ai-ink);
+  font-size: 15px;
+}
+
+.prof-input:focus {
+  outline: none;
+  border-color: var(--health-ai-ember);
+}
+
+.prof-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.prof-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .prof-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .prof-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .prof-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.prof-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: transparent;
+  color: var(--health-ai-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.prof-pick:hover {
+  border-color: var(--health-ai-ink);
+  color: var(--health-ai-ink);
+}
+
+.prof-pick--on {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  font-weight: 600;
+}
+
+.prof-pick--on:hover {
+  color: var(--health-ai-on-ember);
+  border-color: var(--health-ai-ember-deep);
+}
+
+.prof-pick:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.prof-switchrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: transparent;
+}
+
+.prof-switchrow + .prof-switchrow {
+  margin-top: 10px;
+}
+
+.prof-switchrow__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--health-ai-ink);
+}
+
+.prof-switchrow__sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--health-ai-muted);
+}
+
+.prof-switch {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-line);
+  cursor: pointer;
+}
+
+.prof-switch--on {
+  background: var(--health-ai-ember);
+}
+
+.prof-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-on-ember);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.prof-switch--on .prof-switch__knob {
+  transform: translateX(22px);
+}
+
+.prof-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.prof-consent {
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.prof-consent__state {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--health-ai-ink);
+}
+
+.prof-consent__meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--health-ai-muted);
+}
+
+.prof-btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.prof-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--md-sys-target-min);
+  padding: 0 18px;
+  border-radius: var(--md-sys-shape-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid var(--health-ai-line);
+  background: transparent;
+  color: var(--health-ai-ink);
+  text-decoration: none;
+}
+
+.prof-btn:hover {
+  border-color: var(--health-ai-ink);
+}
+
+.prof-btn--ember {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.prof-btn--ember:hover {
+  background: var(--health-ai-ember-deep);
+  color: var(--health-ai-on-ember);
+  border-color: var(--health-ai-ember-deep);
+}
+
+.prof-btn--danger {
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-ember-deep);
+}
+
+.prof-btn--danger-solid {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.prof-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.prof-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.prof-status {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  min-height: 20px;
+}

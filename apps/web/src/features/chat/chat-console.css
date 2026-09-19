@@ -1,0 +1,797 @@
+/* features/chat/chat-console.css — console chat (v2 redesign).
+ * Layout: .convo (column) > __bar (sticky console header) + __scroll
+ * (messages) + __composer (sticky pill dock). Session rail + drawer in
+ * console styling. Theme-aware via flip tokens; user cards use the fixed
+ * night ramp (always dark, both themes) for the command-center signature.
+ * Tokens only, no hex. */
+
+/* ---------- Conversation column ---------- */
+.convo {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Outer row: session rail + active conversation side by side. */
+.convo-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.convo__bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--health-ai-paper) 90%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--health-ai-line);
+}
+
+@media (min-width: 768px) {
+  .convo__bar {
+    padding: 14px 28px;
+  }
+}
+
+.convo__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-sys-target-min);
+  height: var(--md-sys-target-min);
+  flex-shrink: 0;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ink);
+  cursor: pointer;
+}
+
+@media (min-width: 1280px) {
+  .convo__menu {
+    display: none;
+  }
+}
+
+.convo__menu:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.convo__menu-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.convo__bot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  box-shadow: 0 8px 20px -8px var(--health-ai-ember);
+}
+
+.convo__bot-glyph {
+  width: 21px;
+  height: 21px;
+}
+
+.convo__titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.convo__title {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 16.5px;
+  letter-spacing: var(--health-ai-display-tracking);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-ink);
+}
+
+.convo__status {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted);
+}
+
+.convo__status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+}
+
+/* ---------- Messages scroll ---------- */
+.convo__scroll {
+  flex: 1;
+  min-height: 50dvh;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+@media (min-width: 768px) {
+  .convo__scroll {
+    padding: 32px 28px 16px;
+  }
+}
+
+/* ---------- Message rows (replaces chat-bubble-* in this view) ---------- */
+.convo-date {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.convo-date__pill {
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--health-ai-muted);
+  border: 1px solid var(--health-ai-line);
+  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--md-sys-shape-full);
+  padding: 6px 14px;
+}
+
+.convo-msg {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.convo-msg--user {
+  justify-content: flex-end;
+}
+
+.convo-msg--ai {
+  justify-content: flex-start;
+}
+
+.convo-msg__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.convo-msg__avatar-glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.convo-msg__col {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .convo-msg__col {
+    max-width: 78%;
+  }
+}
+
+.convo-msg__bubble {
+  padding: 13px 17px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.convo-msg--user .convo-msg__bubble {
+  background: var(--health-ai-night);
+  border: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+  border-radius: 18px 18px 5px 18px;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.6);
+}
+
+.convo-msg--ai .convo-msg__bubble {
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--health-ai-line);
+  color: var(--health-ai-ink);
+  border-radius: 5px 18px 18px 18px;
+}
+
+.convo-msg__bubble p {
+  margin: 0 0 8px;
+}
+
+.convo-msg__bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.convo-msg__time {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--health-ai-muted);
+}
+
+.convo-msg--user .convo-msg__time {
+  text-align: right;
+}
+
+.convo-speak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-sys-target-min);
+  height: var(--md-sys-target-min);
+  flex-shrink: 0;
+  align-self: flex-start;
+  border: none;
+  border-radius: var(--md-sys-shape-full);
+  background: transparent;
+  color: var(--health-ai-muted);
+  cursor: pointer;
+}
+
+.convo-speak:hover {
+  color: var(--health-ai-ink);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.convo-speak:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.convo-speak--playing {
+  color: var(--health-ai-ember-deep);
+}
+
+.convo-speak__glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.convo-more {
+  align-self: center;
+  min-height: var(--md-sys-target-min);
+  padding: 0 20px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.convo-more:hover {
+  color: var(--health-ai-ink);
+  border-color: var(--health-ai-ink);
+}
+
+.convo-more:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.convo-typing {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.convo-typing__bubble {
+  border: 1px solid var(--health-ai-line);
+  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: 5px 18px 18px 18px;
+}
+
+/* ---------- Composer dock (sticky pill) ---------- */
+.convo-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--health-ai-paper) 32%);
+}
+
+@media (min-width: 768px) {
+  .convo-dock {
+    padding: 16px 28px calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+.convo-dock__inner {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 7px 7px 8px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.35);
+}
+
+.convo-dock__inner:focus-within {
+  border-color: var(--health-ai-ember);
+}
+
+.convo-mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-full);
+  background: transparent;
+  color: var(--health-ai-muted);
+  cursor: pointer;
+}
+
+.convo-mic:hover {
+  color: var(--health-ai-ink);
+  border-color: var(--health-ai-ink);
+}
+
+.convo-mic:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.convo-mic--live {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.convo-mic__glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.convo-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.convo-field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--md-sys-target-min);
+  border: none;
+  background: transparent;
+  color: var(--health-ai-ink);
+  font-size: 15px;
+}
+
+.convo-field::placeholder {
+  color: var(--health-ai-muted);
+}
+
+.convo-field:focus {
+  outline: none;
+}
+
+.convo-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.convo-send:hover:not(:disabled) {
+  background: var(--health-ai-ember-deep);
+}
+
+.convo-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.convo-send:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.convo-send__glyph {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Session rail (desktop) ---------- */
+.sess-rail {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .sess-rail {
+    width: 288px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--health-ai-line);
+    background: color-mix(in srgb, var(--health-ai-paper) 70%, transparent);
+    min-height: 0;
+  }
+}
+
+.sess-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 10px 18px;
+}
+
+.sess-rail__title {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted);
+}
+
+.sess-rail__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  cursor: pointer;
+}
+
+.sess-rail__new:hover {
+  background: var(--health-ai-ember-deep);
+}
+
+.sess-rail__new:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sess-rail__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sess-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--md-sys-shape-md);
+  background: transparent;
+  cursor: pointer;
+  color: var(--health-ai-muted);
+}
+
+.sess-row:hover {
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ink);
+}
+
+.sess-row:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sess-row--active {
+  background: var(--md-sys-color-surface-container-lowest);
+  border-color: var(--health-ai-line);
+  color: var(--health-ai-ink);
+}
+
+.sess-row__glyph {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.sess-row--active .sess-row__glyph {
+  color: var(--health-ai-ember-deep);
+}
+
+.sess-row__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.sess-row__del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-xs);
+  background: transparent;
+  color: var(--health-ai-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.sess-row:hover .sess-row__del,
+.sess-row:focus-within .sess-row__del {
+  opacity: 1;
+}
+
+.sess-row__del:hover {
+  color: var(--health-ai-ember-deep);
+}
+
+/* ---------- Sessions drawer (mobile, console) ---------- */
+.sess-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.sess-drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.sess-drawer--open {
+  pointer-events: auto;
+}
+
+.sess-drawer--open .sess-drawer__scrim {
+  opacity: 1;
+}
+
+.sess-drawer__panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(340px, 86vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--health-ai-paper);
+  border-right: 1px solid var(--health-ai-line);
+  transform: translateX(-102%);
+  transition: transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.sess-drawer--open .sess-drawer__panel {
+  transform: translateX(0);
+}
+
+@media (min-width: 1280px) {
+  .sess-drawer {
+    display: none;
+  }
+}
+
+.sess-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--health-ai-line);
+}
+
+.sess-drawer__title {
+  margin: 0;
+  flex: 1;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--health-ai-ink);
+}
+
+.sess-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sess-row__preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.sess-drawer__search {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--health-ai-line);
+}
+
+.sess-drawer__field {
+  width: 100%;
+  min-height: var(--md-sys-target-min);
+  padding: 0 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ink);
+  font-size: 14px;
+}
+
+.sess-drawer__field::placeholder {
+  color: var(--health-ai-muted);
+}
+
+.sess-drawer__field:focus {
+  outline: none;
+  border-color: var(--health-ai-ember);
+}
+
+.sess-drawer__empty {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--health-ai-muted);
+}
+
+/* ---------- Empty state (console hero) ---------- */
+.convo-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  width: 100%;
+}
+
+.convo-empty__orb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  box-shadow: 0 20px 44px -14px var(--health-ai-ember);
+  margin-bottom: 22px;
+}
+
+.convo-empty__title {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 4.6vw, 38px);
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+  color: var(--health-ai-ink);
+}
+
+.convo-empty__sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+  text-wrap: pretty;
+}
+
+.convo-empty__grid {
+  margin-top: 28px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .convo-empty__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.convo-empty__card {
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.convo-empty__card:hover {
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-ember-deep);
+}
+
+.convo-empty__card:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sess-drawer__scrim,
+  .sess-drawer__panel,
+  .convo-send,
+  .convo-mic {
+    transition: none;
+  }
+}

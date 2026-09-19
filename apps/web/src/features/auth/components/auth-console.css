@@ -1,0 +1,505 @@
+/* features/auth/components/auth-console.css — console auth (v3).
+ * THEME-AWARE: flip tokens (paper/ink/line/muted) so light mode renders a
+ * warm-paper console and dark mode the night console — same layout, both
+ * themes. Ember carries brand + CTA in both. No page scroll on desktop:
+ * the signup split caps at viewport height with an internal pane scroll.
+ * Used by login / signup / reset-password via AuthUI. Tokens only, no hex. */
+
+.authconsole {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px 32px;
+  background: var(--health-ai-paper);
+  background-image: radial-gradient(var(--health-ai-line) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  color: var(--health-ai-ink);
+  position: relative;
+}
+
+.authconsole__back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 14px;
+  border-radius: var(--md-sys-shape-full);
+  color: var(--health-ai-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.authconsole__back:hover {
+  color: var(--health-ai-ink);
+  border-color: var(--health-ai-line);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.authconsole__back:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.authconsole__col {
+  width: 100%;
+  max-width: 460px;
+}
+
+.authconsole__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  text-decoration: none;
+}
+
+.authconsole__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  box-shadow: 0 14px 32px -10px var(--health-ai-ember);
+}
+
+.authconsole__word {
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-ink);
+}
+
+.authconsole__card {
+  border: 1px solid var(--health-ai-line);
+  border-radius: 22px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 32px 80px -32px rgba(0, 0, 0, 0.35);
+  padding: 28px 24px;
+}
+
+@media (min-width: 560px) {
+  .authconsole__card {
+    padding: 34px 36px;
+  }
+}
+
+.authconsole__title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 5vw, 30px);
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+  color: var(--health-ai-ink);
+}
+
+.authconsole__title-accent {
+  color: var(--health-ai-ember-deep);
+}
+
+.authconsole__sub {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+}
+
+.authconsole__body {
+  margin-top: 24px;
+}
+
+.authconsole__error {
+  margin: 0 0 18px;
+  padding: 13px 16px;
+  border: 1px solid var(--md-sys-color-error);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.authconsole__field {
+  margin-bottom: 16px;
+}
+
+.authconsole__label {
+  display: block;
+  margin: 0 0 8px 2px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted);
+}
+
+.authconsole__control {
+  position: relative;
+}
+
+.authconsole__icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--health-ai-muted);
+  pointer-events: none;
+}
+
+.authconsole__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.authconsole__control--focus .authconsole__icon {
+  color: var(--health-ai-ember-deep);
+}
+
+.authconsole__input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px 0 44px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--health-ai-ink);
+  font-size: 15px;
+}
+
+.authconsole__input::placeholder {
+  color: var(--health-ai-muted);
+  opacity: 0.75;
+}
+
+.authconsole__input:focus {
+  outline: none;
+  border-color: var(--health-ai-ember);
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.authconsole__eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-sys-target-min);
+  height: var(--md-sys-target-min);
+  border: none;
+  border-radius: var(--md-sys-shape-xs);
+  background: transparent;
+  color: var(--health-ai-muted);
+  cursor: pointer;
+}
+
+.authconsole__eye:hover {
+  color: var(--health-ai-ink);
+}
+
+.authconsole__eye:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.authconsole__meter {
+  margin-top: 10px;
+}
+
+.authconsole__meter-track {
+  height: 6px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--health-ai-line);
+  overflow: hidden;
+}
+
+.authconsole__meter-fill {
+  height: 100%;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+  transition: width 300ms ease;
+}
+
+.authconsole__meter-label {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--health-ai-muted);
+}
+
+.authconsole__submit {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  margin-top: 6px;
+  border: none;
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 16px 36px -12px var(--health-ai-ember);
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.authconsole__submit:hover:not(:disabled) {
+  background: var(--health-ai-ember-deep);
+  color: var(--health-ai-on-ember);
+}
+
+:root.dark .authconsole__submit:hover:not(:disabled) {
+  background: var(--health-ai-ember-soft);
+  color: var(--health-ai-night);
+}
+
+.authconsole__submit:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.authconsole__submit:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.authconsole__submit:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.authconsole__foot {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--health-ai-muted);
+}
+
+.authconsole__link {
+  color: var(--health-ai-ember-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.authconsole__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.authconsole__fine {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--health-ai-muted);
+}
+
+.authconsole__fine a {
+  color: inherit;
+}
+
+.authconsole__fine a:hover {
+  color: var(--health-ai-ink);
+}
+
+.authconsole__trust {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--health-ai-muted);
+  flex-wrap: wrap;
+}
+
+.authconsole__trust-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-line);
+}
+
+/* OTP progress */
+.authconsole__steps {
+  margin-bottom: 24px;
+}
+
+.authconsole__steps-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.authconsole__steps-track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--health-ai-line);
+  overflow: hidden;
+}
+
+.authconsole__steps-fill {
+  height: 100%;
+  background: var(--health-ai-ember);
+  border-radius: var(--md-sys-shape-full);
+  transition: width 400ms ease;
+}
+
+.authconsole__otp {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--health-ai-ink);
+  font-family: var(--md-sys-font-mono);
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.authconsole__otp:focus {
+  outline: none;
+  border-color: var(--health-ai-ember);
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+/* Benefits split (signup, desktop) — no page scroll: split caps at the
+ * viewport, the form pane scrolls internally. */
+.authconsole__split {
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--health-ai-line);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.4);
+}
+
+@media (min-width: 1024px) {
+  .authconsole__split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    max-height: calc(100dvh - 56px);
+  }
+}
+
+.authconsole__rail {
+  display: none;
+  padding: 44px 40px;
+  background: var(--health-ai-ink);
+  color: var(--health-ai-paper);
+}
+
+@media (min-width: 1024px) {
+  .authconsole__rail {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+.authconsole__rail-title {
+  margin: 26px 0 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.05;
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+  color: var(--health-ai-paper);
+}
+
+.authconsole__rail-sub {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--health-ai-paper);
+  opacity: 0.72;
+  text-wrap: pretty;
+}
+
+.authconsole__ticks {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 15px;
+}
+
+.authconsole__ticks li {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--health-ai-paper);
+}
+
+.authconsole__tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.authconsole__pane {
+  padding: 28px 24px;
+}
+
+@media (min-width: 560px) {
+  .authconsole__pane {
+    padding: 36px 38px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .authconsole__pane {
+    overflow-y: auto;
+    min-height: 0;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .authconsole__submit,
+  .authconsole__steps-fill,
+  .authconsole__meter-fill {
+    transition: none;
+  }
+}

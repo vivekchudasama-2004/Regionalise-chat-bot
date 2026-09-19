@@ -1,0 +1,64 @@
+/* features/admin/admin-console.css — admin chrome alignment (v2).
+ * The admin rail + header join the console language: always-dark night
+ * surfaces with invariant on-night tokens (both themes), ember selection.
+ * Tab content below stays theme-aware. Tokens only, no hex. */
+
+.adm-rail {
+  background: var(--health-ai-night);
+  border-right: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+}
+
+.adm-rail__brand {
+  border-bottom: 1px solid var(--health-ai-line-night);
+}
+
+.adm-rail__mark {
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.adm-rail__title {
+  color: var(--health-ai-on-night);
+}
+
+.adm-rail__sub {
+  color: var(--health-ai-muted-night);
+}
+
+.adm-tab {
+  color: var(--health-ai-muted-night);
+}
+
+.adm-tab:hover {
+  background: var(--health-ai-night-soft);
+  color: var(--health-ai-on-night);
+}
+
+.adm-tab--active {
+  background: var(--health-ai-night-soft);
+  border: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+}
+
+.adm-tab--active svg {
+  color: var(--health-ai-ember-soft);
+}
+
+.adm-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.adm-foot {
+  border-top: 1px solid var(--health-ai-line-night);
+}
+
+.adm-out {
+  color: var(--health-ai-muted-night);
+}
+
+.adm-out:hover {
+  background: var(--health-ai-night-soft);
+  color: var(--health-ai-ember-soft);
+}

@@ -1,0 +1,540 @@
+/* features/landing/components/SiteNav/SiteNav.css — nav (v4).
+ * Hierarchy: .siteannounce (strip) > .sitenav > __inner (__brand /
+ * __segments / __actions incl. __menu) + __panel (mobile dropdown).
+ * Every text node carries an explicit color (no inheritance dependence).
+ * Bright segments, nowrap everywhere, 44px targets. */
+
+.siteannounce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--md-sys-target-min);
+  padding: 6px 16px;
+  background: var(--health-ai-night);
+  border-bottom: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+  text-decoration: none;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.siteannounce__pulse {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember-soft);
+  animation: siteannounce-ping 2.2s var(--md-sys-motion-easing-standard) infinite;
+}
+
+@keyframes siteannounce-ping {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+.siteannounce__text {
+  color: var(--health-ai-on-night);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.siteannounce__arrow {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--health-ai-on-night);
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.siteannounce:hover .siteannounce__arrow {
+  transform: translate(2px, -2px);
+}
+
+.siteannounce:focus-visible {
+  outline: none;
+  box-shadow: inset var(--md-sys-focus-ring);
+}
+
+.sitenav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--health-ai-paper);
+  border-bottom: 1px solid var(--health-ai-line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+:root.dark .sitenav {
+  box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+.sitenav__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  min-height: 68px;
+  padding: 8px var(--md-sys-container-padding-mobile);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: center;
+}
+
+.sitenav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--md-sys-target-min);
+  flex-shrink: 0;
+  text-decoration: none;
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.sitenav__brand:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sitenav__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__brand:hover .sitenav__mark {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.sitenav__mark-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.sitenav__wordmark {
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-ink);
+  white-space: nowrap;
+}
+
+/* Numbered segments: bright labels, ember indices, fill-slide hover. */
+.sitenav__segments {
+  display: none;
+  align-items: stretch;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-sm);
+  overflow: hidden;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.sitenav__segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 18px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--health-ai-ink);
+  background: transparent;
+  border-right: 1px solid var(--health-ai-line);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__segment:last-child {
+  border-right: none;
+}
+
+.sitenav__segment-label {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.sitenav__segment-index {
+  font-size: 11px;
+  color: var(--health-ai-ember-deep);
+  opacity: 1;
+}
+
+.sitenav__segment:hover {
+  color: var(--health-ai-paper);
+  background: var(--health-ai-ink);
+}
+
+.sitenav__segment:hover .sitenav__segment-label {
+  opacity: 1;
+}
+
+.sitenav__segment:hover .sitenav__segment-index {
+  color: var(--health-ai-ember-soft);
+}
+
+.sitenav__segment:focus-visible {
+  outline: none;
+  box-shadow: inset var(--md-sys-focus-ring);
+}
+
+.sitenav__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Theme toggle arrives without its own size hook — guarantee a 44px
+ * touch target for it. Scoped with :not(.sitenav__menu) so this rule's
+ * higher specificity never overrides the desktop `display: none` on the
+ * hamburger (that was the laptop bug: menu visible at >=1100px). */
+.sitenav__actions > button:not(.sitenav__menu) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--md-sys-target-min);
+  min-height: var(--md-sys-target-min);
+}
+
+.sitenav__signin {
+  display: none;
+  align-items: center;
+  min-height: var(--md-sys-target-min);
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--health-ai-ink);
+  text-decoration: none;
+  border-radius: var(--md-sys-shape-xs);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__signin:hover {
+  color: var(--health-ai-ember-deep);
+}
+
+.sitenav__signin:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sitenav__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 16px;
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-paper);
+  border: 1px solid var(--health-ai-ink);
+  color: var(--health-ai-ink);
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__cta-full {
+  display: none;
+}
+
+.sitenav__cta-short {
+  display: inline;
+}
+
+.sitenav__cta-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__cta:hover {
+  background: var(--health-ai-ink);
+  color: var(--health-ai-paper);
+}
+
+.sitenav__cta:hover .sitenav__cta-icon {
+  transform: translate(2px, -2px);
+}
+
+.sitenav__cta:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+/* Hamburger toggle: mobile only. */
+.sitenav__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-sys-target-min);
+  height: var(--md-sys-target-min);
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-sm);
+  background: transparent;
+  color: var(--health-ai-ink);
+  cursor: pointer;
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__menu:hover {
+  border-color: var(--health-ai-ink);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.sitenav__menu:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sitenav__menu[aria-expanded="true"] {
+  background: var(--health-ai-ink);
+  border-color: var(--health-ai-ink);
+  color: var(--health-ai-paper);
+}
+
+.sitenav__menu-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Mobile dropdown panel. */
+.sitenav__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  border-top: 1px solid transparent;
+  transition: grid-template-rows var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
+    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    visibility 0s linear var(--md-sys-motion-duration-medium);
+}
+
+.sitenav__panel--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  border-top-color: var(--health-ai-line);
+  transition: grid-template-rows var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
+    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    visibility 0s;
+}
+
+.sitenav__panel > nav {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.sitenav__panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px var(--md-sys-container-padding-mobile) 0;
+}
+
+.sitenav__panel-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--health-ai-line);
+  font-family: var(--md-sys-font-mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--health-ai-ink);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    padding-left var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitenav__panel-link:hover {
+  color: var(--health-ai-ember-deep);
+  padding-left: 12px;
+}
+
+.sitenav__panel-link:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sitenav__panel-index {
+  font-size: 12px;
+  color: var(--health-ai-ember-deep);
+}
+
+.sitenav__panel-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 16px var(--md-sys-container-padding-mobile) 20px;
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.sitenav__panel-cta:hover {
+  background: var(--health-ai-ember-deep);
+}
+
+.sitenav__panel-cta:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+/* Small phones (<480px): tighten everything so brand + theme toggle +
+ * CTA + hamburger all fit in 360px — previously the hamburger overflowed
+ * off-screen and there was no way to open the menu. */
+@media (max-width: 479px) {
+  .sitenav__inner {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+
+  .sitenav__brand {
+    gap: 8px;
+  }
+
+  .sitenav__mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sitenav__wordmark {
+    font-size: 17px;
+  }
+
+  .sitenav__actions {
+    gap: 6px;
+  }
+
+  .sitenav__cta {
+    padding: 0 12px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .sitenav__cta-icon {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .sitenav__signin {
+    display: inline-flex;
+  }
+
+  .sitenav__cta-full {
+    display: inline;
+  }
+
+  .sitenav__cta-short {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .sitenav__inner {
+    padding: 8px var(--md-sys-container-padding-desktop);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .sitenav__brand {
+    justify-self: start;
+  }
+
+  .sitenav__segments {
+    display: inline-flex;
+    justify-self: center;
+  }
+
+  .sitenav__actions {
+    justify-self: end;
+  }
+
+  .sitenav__menu {
+    display: none;
+  }
+
+  .sitenav__panel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siteannounce__pulse {
+    animation: none;
+  }
+
+  .sitenav__panel {
+    transition: none;
+  }
+
+  .sitenav__mark,
+  .sitenav__segment,
+  .sitenav__signin,
+  .sitenav__cta,
+  .sitenav__cta-icon,
+  .sitenav__menu,
+  .sitenav__panel-link,
+  .sitenav__panel-cta,
+  .siteannounce__arrow {
+    transition: none;
+  }
+
+  .sitenav__brand:hover .sitenav__mark,
+  .sitenav__cta:hover .sitenav__cta-icon,
+  .siteannounce:hover .siteannounce__arrow {
+    transform: none;
+  }
+
+  .sitenav__panel-link:hover {
+    padding-left: 0;
+  }
+}

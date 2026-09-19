@@ -1,0 +1,269 @@
+/* components/outbreaks/components/outbreaks-console.css — outbreak radar
+ * console (v2 redesign). Always-dark surfaces (fixed night ramp +
+ * invariant on-night tokens, both themes). Toolbar, hotspot cards, risk
+ * pills, map legend, charts grid. Tokens only, no hex. */
+
+.ob-console {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .ob-console {
+    gap: 16px;
+  }
+}
+
+.ob-toolbar {
+  display: grid;
+  gap: 14px;
+}
+
+.ob-toolbar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ob-statepick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-night-soft);
+}
+
+.ob-statepick__icon {
+  width: 16px;
+  height: 16px;
+  color: var(--health-ai-ember-soft);
+  flex-shrink: 0;
+}
+
+.ob-statepick__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--health-ai-muted-night);
+  white-space: nowrap;
+}
+
+.ob-statepick__select {
+  border: none;
+  background: transparent;
+  color: var(--health-ai-on-night);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: var(--md-sys-target-min);
+  cursor: pointer;
+  max-width: 180px;
+}
+
+.ob-statepick__select:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.ob-statepick__select option {
+  background: var(--health-ai-night-soft);
+  color: var(--health-ai-on-night);
+}
+
+.ob-toolbar__btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-sys-target-min);
+  height: var(--md-sys-target-min);
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-sm);
+  background: transparent;
+  color: var(--health-ai-muted-night);
+  cursor: pointer;
+}
+
+.ob-iconbtn:hover {
+  color: var(--health-ai-on-night);
+  border-color: var(--health-ai-ember-soft);
+}
+
+.ob-iconbtn:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+/* ---------- Hotspots ---------- */
+.ob-hotgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .ob-hotgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .ob-hotgrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.ob-hot {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-lg);
+  background: var(--health-ai-night-soft);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--health-ai-on-night);
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.ob-hot:hover {
+  border-color: var(--health-ai-ember);
+  transform: translateY(-2px);
+}
+
+.ob-hot:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.ob-hot__rank {
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--health-ai-muted-night);
+}
+
+.ob-risk {
+  justify-self: start;
+  font-family: var(--md-sys-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--md-sys-shape-full);
+  padding: 4px 11px;
+  border: 1px solid var(--health-ai-line-night);
+}
+
+.ob-risk--safe {
+  color: var(--health-ai-on-night);
+  border-color: var(--health-ai-line-night);
+}
+
+.ob-risk--low {
+  color: var(--health-ai-ember-soft);
+  border-color: var(--health-ai-ember);
+}
+
+.ob-risk--medium {
+  color: var(--health-ai-ember-soft);
+  background: var(--health-ai-night);
+  border-color: var(--health-ai-ember-soft);
+}
+
+.ob-risk--high,
+.ob-risk--critical {
+  color: var(--health-ai-night);
+  background: var(--health-ai-ember-soft);
+  border-color: var(--health-ai-ember-soft);
+  font-weight: 700;
+}
+
+.ob-hot__name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-on-night);
+}
+
+.ob-hot__cases {
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--health-ai-on-night);
+}
+
+.ob-hot__unit {
+  margin-left: 6px;
+  font-family: var(--md-sys-font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--health-ai-muted-night);
+}
+
+/* ---------- Map legend ---------- */
+.ob-maplegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 10.5px;
+  color: var(--health-ai-muted-night);
+  flex-wrap: wrap;
+}
+
+.ob-maplegend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-full);
+  display: inline-block;
+  margin-left: 6px;
+}
+
+.ob-maplegend__dot:first-child {
+  margin-left: 0;
+}
+
+/* ---------- Charts grid ---------- */
+.ob-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .ob-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* ---------- Stat extensions ---------- */
+.ck-stat__value--sm {
+  font-size: clamp(18px, 2vw, 22px);
+}
+
+.ck-stat__spark {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-hot,
+  .ob-hot:hover {
+    transform: none;
+    transition: none;
+  }
+}

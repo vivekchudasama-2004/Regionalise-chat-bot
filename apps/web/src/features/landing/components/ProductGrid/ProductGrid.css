@@ -1,0 +1,251 @@
+/* features/landing/components/ProductGrid/ProductGrid.css — product wall (v3).
+ * Hierarchy: .productgrid > __inner (__kicker/__title/__lede) + __grid >
+ * __cell (__index/__icon/__name/__tagline/__desc/__meta/__link).
+ * Logo-wall logic: hairline-bordered cells, corner index tags, full hover
+ * choreography (lift + ember border + icon invert + arrow nudge). Follows
+ * the app theme via health-ai tokens (no paper pin). */
+
+.productgrid {
+  background: var(--health-ai-paper);
+  color: var(--health-ai-ink);
+  border-top: 1px solid var(--health-ai-line);
+}
+
+.productgrid__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 64px var(--md-sys-container-padding-mobile);
+}
+
+.productgrid__kicker {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--health-ai-ember-deep);
+}
+
+.productgrid__title {
+  margin: 12px 0 0;
+  max-width: 22ch;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+}
+
+.productgrid__lede {
+  margin: 12px 0 0;
+  max-width: var(--health-ai-measure);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+  text-wrap: pretty;
+}
+
+.productgrid__grid {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--health-ai-line);
+  border-left: 1px solid var(--health-ai-line);
+}
+
+.productgrid__cell {
+  position: relative;
+  padding: 32px 24px;
+  border-right: 1px solid var(--health-ai-line);
+  border-bottom: 1px solid var(--health-ai-line);
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.productgrid__cell:hover {
+  background: var(--md-sys-color-surface-container-lowest);
+  border-color: var(--health-ai-ember);
+  transform: translateY(-2px);
+}
+
+.productgrid__cell:focus-within {
+  border-color: var(--health-ai-ember);
+}
+
+.productgrid__index {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--health-ai-muted);
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-xs);
+  padding: 4px 8px;
+  background: var(--health-ai-paper);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.productgrid__cell:hover .productgrid__index {
+  color: var(--health-ai-ember-deep);
+  border-color: var(--health-ai-ember);
+}
+
+.productgrid__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ember-deep);
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.productgrid__cell:hover .productgrid__icon {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  transform: rotate(-6deg) scale(1.05);
+}
+
+.productgrid__icon-glyph {
+  width: 22px;
+  height: 22px;
+}
+
+.productgrid__name {
+  margin: 20px 0 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: var(--health-ai-display-tracking);
+}
+
+.productgrid__tagline {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--health-ai-ember-deep);
+}
+
+.productgrid__desc {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+}
+
+.productgrid__meta {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--health-ai-line);
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted);
+}
+
+.productgrid__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--md-sys-target-min);
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--health-ai-ink);
+  text-decoration: none;
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.productgrid__link::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+
+.productgrid__cell {
+  isolation: isolate;
+}
+
+.productgrid__link:focus-visible {
+  outline: none;
+}
+
+.productgrid__cell:has(.productgrid__link:focus-visible) {
+  border-color: var(--health-ai-ember);
+  box-shadow: inset var(--md-sys-focus-ring);
+}
+
+/* Fallback for engines without :has — ring the link text itself. */
+.productgrid__link:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.productgrid__link-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.productgrid__cell:hover .productgrid__link-icon {
+  transform: translate(3px, -3px);
+}
+
+.productgrid__cell:hover .productgrid__link {
+  color: var(--health-ai-ember-deep);
+}
+
+@media (min-width: 1024px) {
+  .productgrid__inner {
+    padding: 96px var(--md-sys-container-padding-desktop);
+  }
+
+  .productgrid__title {
+    font-size: 48px;
+  }
+
+  .productgrid__grid {
+    margin-top: 56px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .productgrid__cell {
+    padding: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .productgrid__cell,
+  .productgrid__index,
+  .productgrid__icon,
+  .productgrid__link-icon {
+    transition: none;
+  }
+
+  .productgrid__cell:hover {
+    transform: none;
+  }
+
+  .productgrid__cell:hover .productgrid__icon {
+    transform: none;
+  }
+
+  .productgrid__cell:hover .productgrid__link-icon {
+    transform: none;
+  }
+}

@@ -1,0 +1,10 @@
+/* Outbreak map — extracted from inline styles (DS-01: colors via tokens.css) */
+/* Tokens resolve globally via app/globals.css; no import needed here. */
+
+.map-bg {
+  background: var(--md-sys-color-surface-container);
+}
+
+:root.dark .map-bg {
+  background: var(--md-sys-color-night-900);
+}

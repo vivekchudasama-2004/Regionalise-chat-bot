@@ -1,0 +1,458 @@
+/* shared/components/command/command-kit.css — always-dark console kit (v1).
+ * Every rule below paints on the FIXED night ramp with invariant on-night
+ * tokens. Nothing here may use flip-aware --health-ai-paper/ink (dark-mode
+ * invisible-text rule). Dotted texture via line-night. Tokens only, no hex. */
+
+.ck-stat {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-lg);
+  background: var(--health-ai-night-soft);
+  background-image: radial-gradient(var(--health-ai-line-night) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+  padding: 20px;
+  color: var(--health-ai-on-night);
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.ck-stat:hover {
+  border-color: var(--health-ai-ember);
+  transform: translateY(-2px);
+}
+
+.ck-stat__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ck-stat__value {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 2.6vw, 34px);
+  letter-spacing: var(--health-ai-display-tracking);
+  font-variant-numeric: tabular-nums;
+  color: var(--health-ai-on-night);
+}
+
+.ck-stat__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-night);
+}
+
+.ck-stat__glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.ck-stat__label {
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--health-ai-on-night);
+}
+
+.ck-stat__sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--health-ai-muted-night);
+}
+
+/* ---------- Panel ---------- */
+.ck-panel {
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-lg);
+  background: var(--health-ai-night);
+  color: var(--health-ai-on-night);
+  padding: 20px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .ck-panel {
+    padding: 24px;
+  }
+}
+
+.ck-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ck-panel__title {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--health-ai-on-night);
+}
+
+.ck-panel__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ---------- Donut ---------- */
+.ck-donut {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+.ck-donut__track {
+  stroke: var(--health-ai-night-soft);
+}
+
+.ck-donut__seg {
+  transition: stroke-width var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.ck-donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ck-donut__bignum {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 30px;
+  color: var(--health-ai-on-night);
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-donut__cap {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-legend {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .ck-legend {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ck-legend__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+
+.ck-legend__swatch {
+  width: 22px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: var(--md-sys-shape-full);
+}
+
+.ck-legend__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-on-night);
+}
+
+.ck-legend__pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--health-ai-muted-night);
+}
+
+/* ---------- Week bars ---------- */
+.ck-bars__track {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 190px;
+  padding: 8px 2px 0;
+  border-bottom: 1px solid var(--health-ai-line-night);
+}
+
+.ck-bars__col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ck-bars__bar {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 7px 7px 3px 3px;
+  background: var(--health-ai-night-soft);
+  border: 1px solid var(--health-ai-line-night);
+  border-bottom: none;
+  transition: height var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.ck-bars__bar--hot {
+  background: linear-gradient(180deg, var(--health-ai-ember-soft), var(--health-ai-ember));
+  border-color: var(--health-ai-ember-soft);
+  box-shadow: 0 0 22px -4px var(--health-ai-ember-soft);
+}
+
+.ck-bars__labels {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-bars__labels span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Health meter ---------- */
+.ck-health__score {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-on-night);
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-health__score span {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-health__bar {
+  display: flex;
+  gap: 4px;
+  height: 14px;
+  margin-top: 16px;
+}
+
+.ck-health__seg {
+  display: block;
+  min-width: 6px;
+  border-radius: var(--md-sys-shape-full);
+}
+
+.ck-health__seg:first-child {
+  border-radius: var(--md-sys-shape-full);
+}
+
+.ck-health__legend {
+  margin: 16px 0 0;
+  display: grid;
+  gap: 4px;
+}
+
+.ck-health__legrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  font-size: 13.5px;
+}
+
+.ck-health__legrow dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--health-ai-on-night);
+}
+
+.ck-health__legrow dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--health-ai-muted-night);
+}
+
+/* ---------- Live dots ---------- */
+.ck-dots {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  padding: 6px 0 0;
+}
+
+.ck-dots__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+}
+
+.ck-dots__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-night-soft);
+  border: 1px solid var(--health-ai-line-night);
+}
+
+.ck-dots__dot--lit {
+  background: var(--health-ai-ember-soft);
+  border-color: var(--health-ai-ember-soft);
+  box-shadow: 0 0 8px -1px var(--health-ai-ember-soft);
+}
+
+/* ---------- Console rows (activity lists) ---------- */
+.ck-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.ck-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-sm);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+}
+
+.ck-row:first-child {
+  border-top: none;
+}
+
+button.ck-row:hover,
+a.ck-row:hover {
+  background: var(--health-ai-night-soft);
+}
+
+.ck-row__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-night-soft);
+  color: var(--health-ai-ember-soft);
+}
+
+.ck-row__glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.ck-row__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ck-row__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-on-night);
+}
+
+.ck-row__sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-row__meta {
+  flex-shrink: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--health-ai-muted-night);
+}
+
+.ck-pill {
+  flex-shrink: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-soft);
+  border: 1px solid var(--health-ai-line-night);
+  background: var(--health-ai-night-soft);
+  border-radius: var(--md-sys-shape-full);
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+
+.ck-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--health-ai-muted-night);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-stat,
+  .ck-bars__bar,
+  .ck-donut__seg {
+    transition: none;
+  }
+
+  .ck-stat:hover {
+    transform: none;
+  }
+}

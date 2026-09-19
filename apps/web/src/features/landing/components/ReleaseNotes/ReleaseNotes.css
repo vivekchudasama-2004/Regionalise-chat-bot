@@ -1,0 +1,194 @@
+/* features/landing/components/ReleaseNotes/ReleaseNotes.css — release
+ * rows. WHY: editorial rhythm — hairline row dividers, no cards.
+ * Paper band in both modes. All values via
+ * health-ai and md-sys tokens; hover and focus transitions only. */
+
+.releasenotes {
+  background: var(--health-ai-paper);
+  color: var(--health-ai-ink);
+  border-top: 1px solid var(--health-ai-line);
+}
+
+.releasenotes__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 64px var(--md-sys-container-padding-mobile);
+}
+
+.releasenotes__kicker {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--health-ai-ember-deep);
+}
+
+.releasenotes__title {
+  margin: 12px 0 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: var(--health-ai-display-tracking);
+  text-wrap: balance;
+}
+
+.releasenotes__lede {
+  margin: 12px 0 0;
+  max-width: var(--health-ai-measure);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+  text-wrap: pretty;
+}
+
+.releasenotes__list {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--health-ai-line);
+}
+
+.releasenotes__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 28px 12px;
+  border-bottom: 1px solid var(--health-ai-line);
+  border-left: 2px solid transparent;
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.releasenotes__row:hover {
+  border-left-color: var(--health-ai-ember);
+}
+
+.releasenotes__date {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  color: var(--health-ai-muted);
+}
+
+.releasenotes__tag {
+  margin: 0;
+  justify-self: start;
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-deep);
+  border: 1px solid var(--health-ai-line);
+  border-radius: var(--md-sys-shape-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  padding: 4px 12px;
+  min-height: var(--md-sys-target-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.releasenotes__body {
+  min-width: 0;
+}
+
+.releasenotes__row-title {
+  margin: 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-ink);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.releasenotes__row:hover .releasenotes__row-title {
+  color: var(--health-ai-ember-deep);
+}
+
+.releasenotes__desc {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--health-ai-muted);
+}
+
+.releasenotes__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--md-sys-target-min);
+  min-width: var(--md-sys-target-min);
+  justify-self: start;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--health-ai-ember-deep);
+  text-decoration: none;
+  border-radius: var(--md-sys-shape-xs);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.releasenotes__link:hover {
+  color: var(--health-ai-ink);
+}
+
+.releasenotes__link:hover .releasenotes__link-icon {
+  transform: translate(2px, -2px);
+}
+
+.releasenotes__link:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.releasenotes__link-icon {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+@media (min-width: 1024px) {
+  .releasenotes__inner {
+    padding: 96px var(--md-sys-container-padding-desktop);
+  }
+
+  .releasenotes__title {
+    font-size: 48px;
+  }
+
+  .releasenotes__list {
+    margin-top: 56px;
+  }
+
+  .releasenotes__row {
+    grid-template-columns: 140px 160px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 16px;
+  }
+
+  .releasenotes__row:hover {
+    padding-left: 24px;
+  }
+
+  .releasenotes__link {
+    justify-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .releasenotes__link,
+  .releasenotes__row,
+  .releasenotes__row-title {
+    transition: none;
+  }
+
+  .releasenotes__row:hover {
+    padding-left: 12px;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .releasenotes__row:hover {
+    padding-left: 16px;
+  }
+}

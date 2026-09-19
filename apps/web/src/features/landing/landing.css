@@ -1,0 +1,13 @@
+/* features/landing/landing.css — landing shell base (v2).
+ * Hierarchy: .health-ai-landing (root) > section bands (own files).
+ * WHY: paper canvas + ink text + sans body for the whole landing tree.
+ * Sections paint their own bands. Tokens only, no hex. */
+
+.health-ai-landing {
+  min-height: 100vh;
+  background: var(--health-ai-paper);
+  color: var(--health-ai-ink);
+  font-family: var(--md-sys-font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}

@@ -1,0 +1,218 @@
+/* features/landing/components/SiteFooter/SiteFooter.css — night-band footer.
+ * Hierarchy: .sitefooter > __giant + __inner--cols (__brand + __cols) +
+ * __base (__status + links).
+ * WHY: closing cinematic band. Giant dotted headline, dense IA columns,
+ * honest status pill (real route, pulse dot). Tokens only, no hex. */
+
+.sitefooter {
+  background: var(--health-ai-night);
+  color: var(--health-ai-on-night);
+  border-top: 1px solid var(--health-ai-line-night);
+}
+
+/* Giant footer headline: solid high-presence display type. The previous
+ * dotted background-clip:text ghost rendered as faint scattered dots and
+ * was unreadable — solid on-night (16.71:1 on the night band) instead. */
+.sitefooter__giant {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 72px var(--md-sys-container-padding-mobile) 0;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(56px, 12vw, 148px);
+  line-height: 0.95;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-on-night);
+  text-wrap: balance;
+  user-select: none;
+}
+
+.sitefooter__inner {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 64px var(--md-sys-container-padding-mobile) 48px;
+  display: grid;
+  gap: 48px;
+}
+
+.sitefooter__brand {
+  max-width: 34ch;
+}
+
+.sitefooter__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-sm);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+}
+
+.sitefooter__mark-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.sitefooter__wordmark {
+  display: block;
+  margin-top: 16px;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: var(--health-ai-display-tracking);
+}
+
+.sitefooter__disclaimer {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--health-ai-muted-night);
+}
+
+.sitefooter__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+.sitefooter__col-title {
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--health-ai-muted-night);
+}
+
+.sitefooter__col-list {
+  margin-top: 16px;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.sitefooter__col-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-target-min);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--health-ai-on-night);
+  text-decoration: none;
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitefooter__col-link:hover {
+  color: var(--health-ai-ember-soft);
+}
+
+.sitefooter__col-link:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.sitefooter__base {
+  margin: 0 auto;
+  max-width: var(--md-sys-container-max);
+  padding: 24px var(--md-sys-container-padding-mobile);
+  border-top: 1px solid var(--health-ai-line-night);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--health-ai-muted-night);
+}
+
+.sitefooter__base-links a {
+  color: inherit;
+  text-decoration: none;
+  min-height: var(--md-sys-target-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.sitefooter__base-links a:hover {
+  color: var(--health-ai-on-night);
+}
+
+/* Honest status pill: links a real route, pulse dot, hover lift. */
+.sitefooter__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--md-sys-target-min);
+  padding: 0 18px;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-full);
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--health-ai-on-night);
+  text-decoration: none;
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.sitefooter__status:hover {
+  border-color: var(--health-ai-ember-soft);
+  background: var(--health-ai-night-soft);
+  transform: translateY(-2px);
+}
+
+.sitefooter__status:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.sitefooter__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember-soft);
+  animation: sitefooter-ping 2.2s var(--md-sys-motion-easing-standard) infinite;
+}
+
+@keyframes sitefooter-ping {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sitefooter__giant {
+    padding: 96px var(--md-sys-container-padding-desktop) 0;
+  }
+
+  .sitefooter__inner {
+    padding: 64px var(--md-sys-container-padding-desktop) 48px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+  }
+
+  .sitefooter__cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sitefooter__status,
+  .sitefooter__status-dot {
+    transition: none;
+    animation: none;
+  }
+
+  .sitefooter__status:hover {
+    transform: none;
+  }
+}

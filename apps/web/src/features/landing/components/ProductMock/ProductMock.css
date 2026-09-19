@@ -1,0 +1,365 @@
+/* features/landing/components/ProductMock/ProductMock.css — demo console (v4).
+ * Hierarchy: .pmock (night console) > __chrome + __feed (__turn) +
+ * __markers + __continue + __composer (__label/__field/__send).
+ * Night console sits on the FIXED night ramp, so ALL text uses the
+ * invariant --health-ai-on-night / --health-ai-on-ember tokens — never the
+ * flip-aware --health-ai-paper (dark-mode invisible-text bug). Feed scrolls
+ * internally (max-height) so the page never grows. Typing dots pulse
+ * (CSS only), static under reduced-motion. Tokens only, no hex. */
+
+.pmock {
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-xl);
+  background: var(--health-ai-night);
+  background-image: radial-gradient(var(--health-ai-line-night) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  color: var(--health-ai-on-night);
+  overflow: hidden;
+  text-align: left;
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(251, 146, 60, 0.06), var(--md-sys-elevation-4);
+}
+
+.pmock__chrome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--health-ai-line-night);
+}
+
+.pmock__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.pmock__dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-night-soft);
+  border: 1px solid var(--health-ai-line-night);
+  font-style: normal;
+}
+
+.pmock__dots i:first-child {
+  background: var(--health-ai-ember);
+  border-color: var(--health-ai-ember);
+}
+
+.pmock__url {
+  font-family: var(--md-sys-font-mono);
+  font-size: 12px;
+  color: var(--health-ai-muted-night);
+}
+
+.pmock__live {
+  margin-left: auto;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-soft);
+}
+
+.pmock__feed {
+  list-style: none;
+  margin: 0;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 380px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.pmock__turn--user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 13px 17px;
+  border-radius: var(--md-sys-shape-lg);
+  border-bottom-right-radius: var(--md-sys-shape-xs);
+  background: var(--health-ai-night-soft);
+  border: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.pmock__turn--user p {
+  margin: 0;
+  color: var(--health-ai-on-night);
+}
+
+.pmock__turn--ai {
+  align-self: flex-start;
+  max-width: 92%;
+  color: var(--health-ai-on-night);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.pmock__turn--ai p {
+  margin: 0 0 4px;
+  color: var(--health-ai-on-night);
+}
+
+.pmock__ai-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--health-ai-on-night);
+}
+
+.pmock__ai-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--health-ai-ember-soft);
+}
+
+.pmock__typing {
+  display: inline-flex;
+  gap: 5px;
+  padding: 12px 4px;
+}
+
+.pmock__typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-muted-night);
+  font-style: normal;
+  animation: pmock-typing 1.2s var(--md-sys-motion-easing-standard) infinite;
+}
+
+.pmock__typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pmock__typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pmock-typing {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.pmock__markers {
+  list-style: none;
+  margin: 0;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pmock__markers li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid var(--health-ai-line-night);
+  border-left: 3px solid var(--health-ai-ember-soft);
+  border-radius: var(--md-sys-shape-md);
+  background: var(--health-ai-night-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--health-ai-on-night);
+}
+
+.pmock__marker-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--health-ai-ember-soft);
+}
+
+.pmock__markers li span {
+  flex: 1;
+  color: var(--health-ai-on-night);
+}
+
+.pmock__markers li strong {
+  color: var(--health-ai-on-night);
+  font-weight: 700;
+}
+
+.pmock__markers li em {
+  font-style: normal;
+  font-family: var(--md-sys-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-soft);
+}
+
+.pmock__continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 20px 0;
+  min-height: var(--md-sys-target-min);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--health-ai-on-night);
+  text-decoration: underline;
+  text-decoration-color: var(--health-ai-ember-soft);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  border-radius: var(--md-sys-shape-xs);
+}
+
+.pmock__continue:hover {
+  color: var(--health-ai-ember-soft);
+}
+
+.pmock__continue:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.pmock__composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 20px 20px;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--health-ai-line-night);
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-night);
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pmock__composer:focus-within {
+  border-color: var(--health-ai-ember-soft);
+}
+
+.pmock__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pmock__field {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--health-ai-on-night);
+  font-size: 15px;
+  min-height: var(--md-sys-target-min);
+}
+
+.pmock__field:autofill,
+.pmock__field:-webkit-autofill {
+  -webkit-text-fill-color: var(--health-ai-on-night);
+}
+
+.pmock__field::placeholder {
+  color: var(--health-ai-muted-night);
+}
+
+.pmock__field:focus {
+  outline: none;
+}
+
+.pmock__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-full);
+  background: var(--health-ai-ember);
+  color: var(--health-ai-on-ember);
+  cursor: pointer;
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pmock__send:hover:not(:disabled) {
+  background: var(--health-ai-ember-soft);
+}
+
+.pmock__send:hover:not(:disabled) .pmock__send-icon {
+  transform: translateY(-2px);
+}
+
+.pmock__send:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.pmock__send:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pmock__send:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.pmock__send-icon {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+@media (min-width: 1024px) {
+  .pmock__feed {
+    padding: 32px 36px;
+    max-height: 420px;
+  }
+
+  .pmock__markers {
+    padding: 0 36px;
+  }
+
+  .pmock__continue {
+    margin: 16px 36px 0;
+  }
+
+  .pmock__composer {
+    margin: 16px 36px 28px;
+  }
+
+  .pmock__turn--ai {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pmock__typing i {
+    animation: none;
+    opacity: 1;
+  }
+
+  .pmock__send,
+  .pmock__send-icon,
+  .pmock__composer,
+  .pmock__continue {
+    transition: none;
+  }
+
+  .pmock__send:hover:not(:disabled) .pmock__send-icon,
+  .pmock__send:active:not(:disabled) {
+    transform: none;
+  }
+}
