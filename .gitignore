@@ -142,6 +142,8 @@ apps/api/static/audio/*.mp3
 apps/api/static/audio/*.wav
 apps/api/temp_recording.*
 apps/api/data/*.pdf
+apps/api/data/*.csv
+apps/api/data/*.txt
 .gradio/
 
 # ==========================================
@@ -196,3 +198,40 @@ scripts/read_task.py
 # Legacy & Archive
 # ==========================================
 archive/
+
+# ==========================================
+# AI-generated / Agent artifacts (not project source)
+# ==========================================
+AGENTS.md
+CLAUDE.md
+DECISIONS.md
+OPEN_ITEMS.md
+docs/A11Y_AUDIT.md
+docs/API_SPEC.md
+docs/BUG_TRIAGE.md
+docs/BUNDLE_BUDGET.md
+docs/COST_MODEL.md
+docs/DEPLOYMENT.md
+docs/DESIGN_REVIEW.md
+docs/DEVEX.md
+docs/ENV_PARITY.md
+docs/ENV_REFERENCE.md
+docs/EVAL_STATUS.md
+docs/FILE_LOCKS.md
+docs/FLEET_STATUS.md
+docs/LAUNCH_CHECKLIST.md
+docs/MOBILE_AUDIT.md
+docs/OBSERVABILITY.md
+docs/PERF_AUDIT.md
+docs/POSITIONING.md
+docs/PROD_REVIEW.md
+docs/PROJECT_PLAN.md
+docs/PROMPT_AUDIT.md
+docs/QA_PLAN.md
+docs/QUALITY_GATES.md
+docs/RETENTION.md
+docs/ROLLOUT.md
+docs/VERIFY.md
+
+# One-off i18n scripts with hardcoded paths
+scripts/i18n_*.py

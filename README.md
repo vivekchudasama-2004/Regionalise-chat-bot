@@ -17,9 +17,12 @@ apps/
     scripts/           schema setup, migrations, permission tightening, seed/test utilities
     tests/             unit (+ future integration)
   web/                 Next.js 16 frontend (App Router)
-    src/lib/           api/(client·auth·cache·server) · appwrite/ · chat/ · analytics/ · db/ · i18n/(+locales/) · utils
-    src/components/    layout/ · chat/ · outbreaks/ · admin/ · auth/ · alerts/ · onboarding/ · errors/ · ui/ · fx/
+    src/shared/lib/    api/(client·auth·cache·server) · appwrite/ · chat/ · analytics/ · db/ · i18n/(+locales/) · utils
+    src/features/      feature verticals (landing/…: components·model·services)
+    src/screens/       route composers (thin app/**/page.tsx wrappers import these)
+    src/components/    legacy shared components (migrating to shared/ + features/)
     src/app/           route folders; co-located page.css where static styles exist
+    server routes:     app/api/(alerts · analyze-report · auth/session · outbreaks)
 ml/
   src/training         BioMistral QLoRA fine-tune (train.py)
   src/evaluation       model evaluation
@@ -39,9 +42,14 @@ Inline styles that remain are dynamic values (progress %, per-item delays) or
 recharts component props (`contentStyle`), which only accept JS objects.
 
 - **Auth & data:** Appwrite (email OTP signup; chats stored one-message-per-document)
-- **LLM:** `lightning-ai/llama-3.3-70b` via OpenAI-compatible endpoint
-- **RAG:** ChromaDB + `all-MiniLM-L6-v2` embeddings
+- **LLM:** NVIDIA NIM `meta/llama-3.3-70b-instruct` (primary) + Lightning AI
+  fallback; cheap 8b condense leg (`LLM_PROVIDER=nim` default — see
+  `apps/api/.env.example`)
+- **RAG:** ChromaDB + `all-MiniLM-L6-v2` locally / `nvidia/nv-embedqa-e5-v5`
+  (NIM hosted) on Render free tier
 - **Outbreak analytics:** Neon Postgres via Next.js server routes
+- **System shape:** see [`ARCHITECTURE.md`](ARCHITECTURE.md) (source of truth;
+  supersedes `docs/rag.md` / `docs/project-analysis.md` where they disagree)
 
 ## Running locally
 
@@ -115,7 +123,17 @@ See `ml/src/training/train.py`; deps in `ml/requirements.txt`. Artifacts land in
 | `python scripts/create_chat_message_collections.py` | Per-message chat schema |
 | `python scripts/migrate_chats_to_messages.py` | Migrate legacy chat blobs |
 | `python scripts/tighten_existing_permissions.py` | Lock down legacy Appwrite permissions |
-| `python reingest_documents.py --clear` | Rebuild vector index |
+| `python reingest_documents.py --clear` (run from `apps/api/`) | Rebuild vector index |
+
+## Environment (summary)
+
+| File | Purpose | Secret? |
+|---|---|---|
+| `apps/api/.env` (← `.env.example`) | Backend: Appwrite server key, NIM/Lightning keys, SMTP, `ALLOWED_ORIGINS`, embedding provider | Yes — never commit |
+| `apps/web/.env.local` (← `.env.example`) | Frontend: `NEXT_PUBLIC_*` public IDs/URLs + server-only `DATABASE_URL`, `GEMINI_API_KEY`, `SESSION_HMAC_SECRET` | Mixed — only `NEXT_PUBLIC_*` ships to the browser |
+
+Full key-by-key contract: [`docs/ENV_REFERENCE.md`](docs/ENV_REFERENCE.md).
+Parity + deploy-time checklist: [`docs/ENV_PARITY.md`](docs/ENV_PARITY.md).
 
 ## Deployment notes
 

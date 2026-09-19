@@ -21,7 +21,7 @@ Render Dashboard → **New → Blueprint** → connect this GitHub repo.
 | Root Directory | `apps/api` |
 | Runtime | Python |
 | Build Command | `bash build.sh` |
-| Start Command | `uvicorn health_api.main:app --host 0.0.0.0 --port $PORT --workers 2` |
+| Start Command | `uvicorn health_api.main:app --host 0.0.0.0 --port $PORT --workers 1` |
 | Health Check Path | `/health` |
 
 ### Option B: Manual Web Service
