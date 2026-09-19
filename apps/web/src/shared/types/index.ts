@@ -12,7 +12,7 @@ export interface User {
     prefs?: {
         language?: string;
         onboardingCompleted?: boolean;
-        [key: string]: any;
+        [key: string]: unknown;
     };
     settings: UserSettings;
     stats: UserStats;
@@ -98,7 +98,7 @@ export interface ActivityLog {
     userId: string;
     action: string;
     timestamp: Date;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, string | number | boolean | null>;
 }
 
 export interface Analytics {

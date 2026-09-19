@@ -1,7 +1,7 @@
 'use client';
 
-import { AuthProvider } from "@/components/auth/model/auth-context";
-import { ThemeProvider } from "@/layout/theme-context";
+import { AuthProvider } from "@/features/auth/model/auth-context";
+import { ThemeProvider } from "@/components/providers/theme-context";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (

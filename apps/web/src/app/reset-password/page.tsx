@@ -1,3 +1,3 @@
-import ResetPasswordPage from '@/pages/reset-password';
+import ResetPasswordPage from '@/features/auth/ResetPasswordView';
 
 export default ResetPasswordPage;

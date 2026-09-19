@@ -36,9 +36,11 @@ export const AnalyticsService = {
         const stored = localStorage.getItem(STORAGE_KEYS.LOGS);
         if (!stored) return [];
         try {
-            return JSON.parse(stored).map((log: any) => ({
-                ...log,
-                timestamp: new Date(log.timestamp)
+            const parsed: unknown = JSON.parse(stored);
+            if (!Array.isArray(parsed)) return [];
+            return parsed.map((log) => ({
+                ...(log as Omit<ActivityLog, 'timestamp'>),
+                timestamp: new Date((log as { timestamp: string | number | Date }).timestamp),
             }));
         } catch {
             return [];
@@ -49,7 +51,6 @@ export const AnalyticsService = {
     incrementStat: (key: 'totalChats' | 'totalReports' | 'hospitalsFound') => {
         if (typeof window === 'undefined') return;
 
-        const stats = AnalyticsService.getStats();
         // Map the internal key to the AdminStats key if needed, or just store raw counts
         // For simplicity, we'll store raw counts in a separate object or merge with stats
         const currentCounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATS) || '{"totalChats": 0, "totalReports": 0, "hospitalsFound": 0}');

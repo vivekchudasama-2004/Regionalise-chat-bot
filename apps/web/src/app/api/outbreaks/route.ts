@@ -40,8 +40,12 @@ export async function GET(req: NextRequest) {
     const type = searchParams.get('type');
     const state = searchParams.get('state');
     const search = searchParams.get('search') || '';
-    const districtFilter = searchParams.get('district') || '';
-    const diseaseFilter = searchParams.get('disease') || '';
+    // NOTE: `district`/`disease` are accepted for forward-compat but not used
+    // as dedicated filters yet — free-text `search` already matches those
+    // columns (see the ILIKE branches below). Wiring dedicated filters into
+    // every table branch needs a live-Neon test; tracked, not silently dropped.
+    const _districtFilter = searchParams.get('district') || '';
+    const _diseaseFilter = searchParams.get('disease') || '';
     const page = parseInt(searchParams.get('page') || '1');
     const pageSize = parseInt(searchParams.get('pageSize') || '10');
     const offset = (page - 1) * pageSize;
@@ -264,7 +268,8 @@ export async function GET(req: NextRequest) {
 
         if (type === 'table') {
             // Table data - Build query based on filters
-            let data: any[];
+            // Neon rows are plain JSON objects (string/number/null columns).
+            let data: Record<string, string | number | null>[];
             let total: number;
 
             if (dateFilter.hasFilter) {

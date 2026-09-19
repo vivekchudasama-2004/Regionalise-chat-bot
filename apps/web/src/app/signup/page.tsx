@@ -1,3 +1,3 @@
-import SignupPage from '@/pages/signup';
+import SignupPage from '@/features/auth/SignupView';
 
 export default SignupPage;

@@ -1,33 +1,40 @@
 'use client';
 
-/* features/landing/components/Features/Features.tsx — flat lab cards.
- * WHY: styling in Features.css; this owns structure + copy wiring. */
+/* features/landing/components/Features/Features.tsx — alternating split rows.
+ * WHY: generous editorial rows (icon + title + desc), not a card grid; row
+ * copy comes from props, header owns the shared mono kicker + display
+ * headline pattern. Styling lives in Features.css; this file is structure. */
 
-import { Card } from '@/shared/components/primitives';
-import type { LandingFeature } from '@/features/landing/model';
+import type { LandingFeature } from '@/features/landing/model/model';
 import './Features.css';
 
 export default function Features({ items }: { items: LandingFeature[] }) {
   return (
-    <section id="features" className="lab-section lab-section--tinted" aria-labelledby="lab-feat-title">
-      <div className="lab-section__inner">
-        <h2 id="lab-feat-title" className="lab-section__title">
+    <section id="features" className="features" aria-labelledby="feat-title">
+      <div className="features__inner">
+        <p className="features__kicker">Features</p>
+        <h2 id="feat-title" className="features__title">
           Everything you need for better health
         </h2>
-        <p className="lab-section__lede">
+        <p className="features__lede">
           Comprehensive tools to help you understand and manage your health journey.
         </p>
-        <div className="features__grid">
-          {items.map((feature) => (
-            <Card key={feature.title} className="feature-card">
-              <span className="feature-card__icon">
-                <feature.icon className="lab-icon" strokeWidth={1.75} aria-hidden="true" />
+        <ol className="features__list">
+          {items.map((feature, i) => (
+            <li key={feature.title} className="feature-row">
+              <span className="feature-row__index" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 className="feature-card__title">{feature.title}</h3>
-              <p className="feature-card__desc">{feature.description}</p>
-            </Card>
+              <span className="feature-row__icon">
+                <feature.icon className="feature-row__glyph" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="feature-row__body">
+                <h3 className="feature-row__title">{feature.title}</h3>
+                <p className="feature-row__desc">{feature.description}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

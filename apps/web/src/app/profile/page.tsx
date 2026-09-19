@@ -1,3 +1,3 @@
-import ProfilePage from '@/pages/profile';
+import ProfilePage from '@/features/profile/ProfileView';
 
 export default ProfilePage;

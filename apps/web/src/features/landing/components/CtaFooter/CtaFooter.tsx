@@ -1,40 +1,35 @@
 'use client';
 
-/* features/landing/components/CtaFooter/CtaFooter.tsx — closing CTA + footer.
- * WHY: one component for the two closing blocks keeps the composer one screen. */
+/* features/landing/components/CtaFooter/CtaFooter.tsx — night-band closing CTA.
+ * WHY: the final beat before SiteFooter (which owns all footer links and
+ * legal nav, so none render here): mono kicker, display headline, short
+ * body, one primary action. Styling lives in CtaFooter.css. */
 
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import './CtaFooter.css';
 
 export default function CtaFooter() {
   return (
-    <>
-      <section className="cta" aria-labelledby="cta-title">
-        <div className="cta__inner">
-          <h2 id="cta-title" className="cta__title">
-            Ready to take control of your health?
-          </h2>
-          <p className="cta__lede">
-            Free to use, private by design, available whenever you need it.
-          </p>
-          <a href="/signup" className="cta__button">
-            Get started free
-            <ArrowRight className="lab-icon" aria-hidden="true" />
+    <section className="ctanight" aria-labelledby="cta-title">
+      <div className="ctanight__inner">
+        <p className="ctanight__kicker">Get started</p>
+        <h2 id="cta-title" className="ctanight__title">
+          Know your health tonight, not someday
+        </h2>
+        <p className="ctanight__body">
+          Free to use, private by design, available whenever you need it.
+        </p>
+        <div className="ctanight__actions">
+          <a href="/signup" className="ctanight__button">
+            Start free chat
+            <ArrowRight className="ctanight__button-icon" aria-hidden="true" />
           </a>
-          <p className="cta__note">No credit card · Your data stays yours</p>
+          <a href="/chat" className="ctanight__button-ghost">
+            Try the chat
+            <ArrowUpRight className="ctanight__button-icon" aria-hidden="true" />
+          </a>
         </div>
-      </section>
-
-      <footer className="footer">
-        <div className="footer__inner">
-          <p className="footer__disclaimer">
-            AI guidance for information only — not a substitute for professional medical advice.
-          </p>
-          <p className="footer__copyright">
-            © {new Date().getFullYear()} Health AI Assistant
-          </p>
-        </div>
-      </footer>
-    </>
+      </div>
+    </section>
   );
 }

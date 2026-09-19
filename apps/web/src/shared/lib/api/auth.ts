@@ -43,3 +43,15 @@ export async function authedFetch(url: string, init: RequestInit = {}): Promise<
   }
   return res;
 }
+
+/** Mint the HMAC-signed session cookie via the server (sends a fresh JWT). */
+export async function mintSessionCookie(): Promise<void> {
+  const headers = await getAuthHeaders();
+  if (!headers.Authorization) return;
+  await fetch('/api/auth/session', { method: 'POST', headers });
+}
+
+/** Clear the signed session cookie via the server. */
+export async function clearSessionCookie(): Promise<void> {
+  await fetch('/api/auth/session', { method: 'DELETE' });
+}

@@ -1,3 +1,3 @@
-import OutbreaksPage from '@/pages/outbreaks';
+import OutbreaksPage from '@/features/outbreaks/OutbreaksView';
 
 export default OutbreaksPage;

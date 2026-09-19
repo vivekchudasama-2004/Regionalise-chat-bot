@@ -1,3 +1,3 @@
-import HospitalsPage from '@/pages/hospitals';
+import HospitalsPage from '@/features/hospitals/HospitalsView';
 
 export default HospitalsPage;

@@ -13,9 +13,19 @@ export async function requireUserId(req: Request): Promise<string | null> {
     if (!jwt) return null;
 
     try {
-        const client = new Client()
-            .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || '')
-            .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '');
+        const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
+        const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID;
+        if (!endpoint || !projectId) {
+            // Fail fast naming the var (server log only — callers still see
+            // an unauthenticated null, never the config detail).
+            console.error(
+                'Appwrite server misconfigured: missing ' +
+                [!endpoint && 'NEXT_PUBLIC_APPWRITE_ENDPOINT', !projectId && 'NEXT_PUBLIC_APPWRITE_PROJECT_ID']
+                    .filter(Boolean).join(' and '),
+            );
+            return null;
+        }
+        const client = new Client().setEndpoint(endpoint).setProject(projectId);
         client.setJWT(jwt);
 
         const account = new Account(client);

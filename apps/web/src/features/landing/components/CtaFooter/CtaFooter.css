@@ -1,109 +1,169 @@
-/* CTA + footer — flat solid block, hairline footer. */
+/* features/landing/components/CtaFooter/CtaFooter.css — night closing CTA.
+ * Hierarchy: .ctanight (night band, dotted field) > __inner (__kicker/
+ * __title/__body/__actions). Giant display type + dual CTA (solid + outline)
+ * with arrow micro-interactions. Tokens only, no hex. */
 
-.cta {
-  padding: 0 1.5rem 6rem;
+.ctanight {
+  background: var(--health-ai-night);
+  background-image: radial-gradient(var(--health-ai-line-night) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  color: var(--health-ai-on-night);
+  border-top: 1px solid var(--health-ai-line-night);
 }
 
-@media (min-width: 768px) {
-  .cta {
-    padding: 0 1.5rem 8rem;
-  }
-}
-
-.cta__inner {
-  max-width: 72rem;
+.ctanight__inner {
   margin: 0 auto;
-  border-radius: var(--md-sys-shape-xl);
-  background: var(--md-sys-color-inverse-surface);
-  color: var(--md-sys-color-inverse-on-surface);
-  padding: 3.5rem 2rem;
+  max-width: var(--md-sys-container-max);
+  padding: 88px var(--md-sys-container-padding-mobile);
   text-align: center;
-}
-
-@media (min-width: 768px) {
-  .cta__inner {
-    padding: 5rem 2rem;
-  }
-}
-
-.cta__title {
-  max-width: 36rem;
-  margin: 0 auto;
-  font-size: 1.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: inherit;
-}
-
-.cta__lede {
-  max-width: 28rem;
-  margin: 1rem auto 0;
-  font-size: 1.25rem;
-  line-height: 1.5;
-  opacity: 0.75;
-}
-
-.cta__button {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 2rem;
-  border-radius: var(--md-sys-shape-md);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  padding: 0.75rem 1.75rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color var(--md-sys-motion-duration-short) ease;
-}
-
-.cta__button:hover {
-  background: color-mix(in oklch, var(--md-sys-color-surface) 85%, transparent);
-}
-
-.cta__button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.cta__note {
-  margin-top: 1.25rem;
-  font-size: 0.8125rem;
-  opacity: 0.6;
-}
-
-.footer {
-  border-top: 1px solid var(--lab-border);
-  padding: 2.5rem 1.5rem;
-}
-
-.footer__inner {
-  max-width: 72rem;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+}
+
+.ctanight__kicker {
+  margin: 0;
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--health-ai-ember-soft);
+}
+
+.ctanight__title {
+  margin: 16px auto 0;
+  max-width: 20ch;
+  text-align: center;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.0;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-on-night);
+  text-wrap: balance;
+}
+
+.ctanight__body {
+  margin: 16px 0 0;
+  max-width: 52ch;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--health-ai-muted-night);
+  text-wrap: pretty;
+}
+
+.ctanight__actions {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.ctanight__button,
+.ctanight__button-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: var(--md-sys-shape-md);
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.ctanight__button {
+  background: var(--health-ai-on-night);
+  color: var(--health-ai-night);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+.ctanight__button:hover {
+  background: var(--health-ai-ember-soft);
+  color: var(--health-ai-night);
+}
+
+.ctanight__button:active {
+  transform: scale(0.98);
+}
+
+.ctanight__button-ghost {
+  border: 1px solid var(--health-ai-line-night);
+  color: var(--health-ai-on-night);
+  background: transparent;
+}
+
+.ctanight__button-ghost:hover {
+  border-color: var(--health-ai-on-night);
+  background: var(--health-ai-night-soft);
+  color: var(--health-ai-on-night);
+}
+
+.ctanight__button-ghost:active {
+  transform: scale(0.98);
+}
+
+.ctanight__button:focus-visible,
+.ctanight__button-ghost:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.ctanight__button-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.ctanight__button:hover .ctanight__button-icon,
+.ctanight__button-ghost:hover .ctanight__button-icon {
+  transform: translate(3px, -3px);
 }
 
 @media (min-width: 768px) {
-  .footer__inner {
+  .ctanight__actions {
     flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    max-width: none;
+    width: auto;
   }
 }
 
-.footer__disclaimer {
-  max-width: 28rem;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--lab-muted);
+@media (min-width: 1024px) {
+  .ctanight__inner {
+    padding: 128px var(--md-sys-container-padding-desktop);
+  }
+
+  .ctanight__title {
+    font-size: 72px;
+  }
+
+  .ctanight__body {
+    font-size: 19px;
+  }
 }
 
-.footer__copyright {
-  font-size: 0.8125rem;
-  color: var(--lab-muted);
+@media (prefers-reduced-motion: reduce) {
+  .ctanight__button,
+  .ctanight__button-ghost,
+  .ctanight__button-icon {
+    transition: none;
+  }
+
+  .ctanight__button:active,
+  .ctanight__button-ghost:active,
+  .ctanight__button:hover .ctanight__button-icon,
+  .ctanight__button-ghost:hover .ctanight__button-icon {
+    transform: none;
+  }
 }

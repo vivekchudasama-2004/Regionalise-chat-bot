@@ -85,7 +85,7 @@ export async function POST(req: Request) {
                 });
                 prompt += `\n\nREPORT TEXT:\n${fileText.substring(0, 10000)}`; // Limit text length
                 result = await model.generateContent(prompt);
-            } catch (e) {
+            } catch {
                 return NextResponse.json({ success: false, error: "Failed to fetch file content. Please paste text instead." }, { status: 400 });
             }
         }
@@ -99,10 +99,11 @@ export async function POST(req: Request) {
 
         return NextResponse.json({ success: true, analysis });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Gemini Analysis Error:", error);
+        const message = error instanceof Error && error.message ? error.message : "Failed to analyze report";
         return NextResponse.json(
-            { success: false, error: error.message || "Failed to analyze report" },
+            { success: false, error: message },
             { status: 500 }
         );
     }

@@ -3,18 +3,18 @@
 //
 //   node --test apps/web/tests/chat-trio.test.mjs
 //
-// The shared utils are TypeScript with zero imports. This file compiles
-// time.ts / languages.ts / sse.ts with the project's own tsc
-// (apps/web/node_modules/typescript) into a temp dir and asserts on the
-// compiled output, so tests always exercise the real sources.
+// The shared utils are TypeScript; time.ts resolves the project's `@/` path
+// alias, so this compiles with --project (tsconfig paths) rather than bare
+// file paths, and asserts on the compiled output so tests always exercise
+// the real sources.
 
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, existsSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url)); // apps/web/tests
 const webRoot = path.resolve(root, '..');
@@ -28,26 +28,60 @@ let time, languages, sse;
 before(async () => {
   assert.ok(existsSync(tscBin), `project tsc not installed at ${tscBin} — run npm install in apps/web first`);
   const outDir = mkdtempSync(path.join(tmpdir(), 'chat-trio-'));
+  // Compile with the project tsconfig: time.ts imports '@/shared/lib/i18n/format'
+  // through the paths alias, which bare-file compilation cannot resolve. The
+  // temp outDir keeps emit out of the source tree; tsconfig's noEmit is
+  // overridden so the .js the assertions require is actually produced.
   execFileSync(process.execPath, [tscBin,
-    path.join(srcDir, 'time.ts'),
-    path.join(srcDir, 'languages.ts'),
-    path.join(srcDir, 'sse.ts'),
+    '--project', path.join(webRoot, 'tsconfig.json'),
     '--outDir', outDir,
-    '--module', 'commonjs',
+    '--module', 'es2020',
+    '--moduleResolution', 'bundler',
     '--target', 'es2020',
     '--skipLibCheck',
+    '--noEmit', 'false',
+    '--declaration', 'false',
+    '--incremental', 'false',
   ], { stdio: 'pipe' });
+  // tsc with moduleResolution=bundler leaves the `@/` path alias intact in
+  // the emit, which Node ESM cannot resolve outside the bundler. Rewrite
+  // `@/<rest>` to a relative path (rooted at <outDir>/src) in every emitted
+  // .js file so the compiled output loads under plain Node.
+  const srcRoot = path.join(outDir, 'src');
+  const rewriteAliases = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const p = path.join(dir, entry);
+      if (statSync(p).isDirectory()) { rewriteAliases(p); continue; }
+      if (!p.endsWith('.js')) continue;
+      let text = readFileSync(p, 'utf8');
+      if (!text.includes("'@/") && !text.includes('"@/')) continue;
+      text = text.replace(/(['"])@\/([^'"]+)\1/g, (m, q, rest) => {
+        const target = path.join(srcRoot, rest);
+        let rel = path.relative(path.dirname(p), target);
+        rel = rel.split(path.sep).join('/');
+        if (!rel.startsWith('.')) rel = `./${rel}`;
+        // Node ESM requires an explicit extension; tsc strips it.
+        if (!/\.[a-z]+$/i.test(rel) && existsSync(`${target}.js`)) rel += '.js';
+        return `${q}${rel}${q}`;
+      });
+      writeFileSync(p, text);
+    }
+  };
+  rewriteAliases(outDir);
   const req = (await_import) => {
     // eslint-disable-next-line global-require
     const { createRequire } = await_import;
     return createRequire(import.meta.url);
   };
   void req;
-  const { createRequire } = await import('node:module');
-  const require = createRequire(import.meta.url + '/x.js');
-  time = require(path.join(outDir, 'time.js'));
-  languages = require(path.join(outDir, 'languages.js'));
-  sse = require(path.join(outDir, 'sse.js'));
+  // Compiled output is ESM (--module es2020, to keep tsconfig's bundler
+  // moduleResolution), so load it with dynamic import, not require.
+  // With --project, tsc preserves the src/ root in the outDir.
+  const load = async (p) => await import(p).then((m) => m);
+  const base = path.join(outDir, 'src', 'shared', 'lib', 'chat');
+  time = await load(pathToFileURL(path.join(base, 'time.js')).href);
+  languages = await load(pathToFileURL(path.join(base, 'languages.js')).href);
+  sse = await load(pathToFileURL(path.join(base, 'sse.js')).href);
 });
 
 describe('time utils (single source of truth)', () => {

@@ -249,15 +249,6 @@
   --muted-foreground: var(--md-sys-color-surface-muted);
   --border: var(--md-sys-color-outline-variant);
   --input: var(--md-sys-color-outline-variant);
-
-  /* Lab surface aliases flip to lifted dark containers (see :root above). */
-  --lab-accent: var(--md-sys-color-primary-ink);
-  --lab-accent-strong: var(--md-sys-color-primary);
-  --lab-ink: var(--md-sys-color-on-surface);
-  --lab-muted: var(--md-sys-color-surface-muted);
-  --lab-surface: var(--md-sys-color-surface-container-low);
-  --lab-surface-2: var(--md-sys-color-surface-container);
-  --lab-border: var(--md-sys-color-outline-variant);
 }
 
 /* ===== Reduced motion: hard stop on non-trivial animation ===== */
@@ -290,21 +281,61 @@
   --md-sys-chart-6: var(--md-sys-color-success);
   --md-sys-shape-card: var(--md-sys-shape-lg);
   --md-sys-shape-control: var(--md-sys-shape-md);
+}
 
-  /* ===== Lab surface aliases (Google-AI-Labs-style quiet UI) =====
-   * WHY: feature components consume --lab-* so the "quiet lab surface"
-   * treatment has one definition point and one place to restyle. Every
-   * value resolves to an md-sys token above; no hex leaves tokens.css.
-   * Accent is the text-safe teal (never brand #0E9384 as text). */
-  --lab-accent: var(--md-sys-color-primary-ink);
-  --lab-accent-strong: var(--md-sys-color-primary);
-  --lab-ink: var(--md-sys-color-on-surface);
-  --lab-muted: var(--md-sys-color-surface-muted);
-  --lab-surface: var(--md-sys-color-surface-container-lowest);
-  --lab-surface-2: var(--md-sys-color-surface-container-low);
-  --lab-border: var(--md-sys-color-outline-variant);
-  --lab-radius-control: var(--md-sys-shape-md);
-  --lab-radius-card: var(--md-sys-shape-lg);
+/* ===== Health AI app tokens (UI direction v2, landing redesign 2026-09-18) =====
+ * Hierarchy: 1) M3 core (above) 2) Health AI app tokens (below) 3) dark overrides. */
+/* ===== Health AI app tokens =====
+ * Editorial rhythm with alternating paper/night bands, NOT clinical.
+ * Extends M3 core above; app screens untouched. Contrast (sRGB, AA ≥4.5:1):
+ *   ink #1B1917 on paper #F5F2EB ................ 15.68 PASS
+ *   ember #C2410C on paper #F5F2EB .............. 4.63 PASS (large/display/fills)
+ *   white #FFFFFF on ember #C2410C .............. 5.18 PASS (filled buttons)
+ *   ember-deep #9A3412 on paper #F5F2EB ......... 6.54 PASS (small text/links)
+ *   muted-lab #6E675E on paper #F5F2EB .......... 4.99 PASS (secondary text)
+ *   paper #F5F2EB on night #141210 .............. 16.71 PASS
+ *   ember-soft #FB923C on night #141210 ......... 8.26 PASS
+ *   muted-night #A8A29E on night #141210 ........ 7.41 PASS
+ * Rule: ember #C2410C never for body text under 18px — use ember-deep.
+ * INVARIANTS: --health-ai-on-night / --health-ai-on-ember NEVER flip in
+ * dark mode. Night bands (pmock, terminal, ticker, cta, footer) sit on the
+ * fixed --health-ai-night ramp, so their text must use these, never the
+ * flip-aware --health-ai-paper (which becomes #161310 in dark = invisible). */
+:root {
+  --health-ai-paper: #f5f2eb;
+  --health-ai-ink: #1b1917;
+  --health-ai-ember: #c2410c;
+  --health-ai-ember-deep: #9a3412;
+  --health-ai-ember-soft: #fb923c;
+  --health-ai-muted: #6e675e;
+  --health-ai-night: #141210;
+  --health-ai-night-soft: #232019;
+  --health-ai-muted-night: #a8a29e;
+  --health-ai-line: #e3ddd0;
+  --health-ai-line-night: #38322a;
+  --health-ai-on-night: #f5f2eb;
+  --health-ai-on-ember: #ffffff;
+  --health-ai-font-display: var(--font-space-grotesk), "Space Grotesk", var(--md-sys-font-sans);
+  --health-ai-display-tracking: -0.03em;
+  --health-ai-section-gap: 96px;
+  --health-ai-measure: 68ch;
+}
+
+/* ===== Lab Paper dark theme (prime-grade cinematic dark, user-approved) =====
+ * Landing follows the app theme: light = warm paper editorial, dark = full
+ * cinematic night. Fixed night-band tokens above never change; these flip.
+ * Contrast (sRGB, AA ≥4.5:1 body, ≥3.0 large/UI):
+ *   paper #F5F2EB on dark-paper #161310 ... 16.55 PASS (body)
+ *   muted-night #A8A29E on #161310 .......... 7.41 PASS (secondary)
+ *   ember-soft #FB923C on #161310 ........... 8.26 PASS (links/small accent)
+ *   ember #C2410C on #161310 ................ 3.57 — LARGE DISPLAY ONLY in dark
+ *   white on ember fill ..................... 5.18 PASS (fills both modes) */
+:root.dark {
+  --health-ai-paper: #161310;
+  --health-ai-ink: #f5f2eb;
+  --health-ai-muted: #a8a29e;
+  --health-ai-line: #38322a;
+  --health-ai-ember-deep: #fb923c;
 }
 
 /* ===== Token lint (deterministic, no reasoning needed) =====

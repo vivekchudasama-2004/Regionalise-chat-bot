@@ -1,120 +1,201 @@
-/* features/landing/components/Capabilities/Capabilities.css — external stylesheet.
- * WHY: numbered rows (not card grids) per structure verdict; sentence-case,
- * mono index numerals (NotebookLM reference). Tokens only, no hex. */
+/* features/landing/components/Capabilities/Capabilities.css — lab editorial rows.
+ * WHY: numbered rows with hairline dividers, mono ember indices, quiet hover.
+ * All values via lab/M3 tokens; no hex. Desktop breakpoint at 1024px. */
 
-.lab-section {
-  border-top: 1px solid var(--lab-border);
-  padding: 6rem 1.5rem;
+.capabilities {
+  background: var(--health-ai-paper);
+  color: var(--health-ai-ink);
+  border-top: 1px solid var(--health-ai-line);
 }
 
-.lab-section--tint {
-  background: var(--lab-surface-2);
-}
-
-.lab-section__inner {
+.capabilities__inner {
   margin: 0 auto;
   max-width: var(--md-sys-container-max);
+  padding: 72px var(--md-sys-container-padding-mobile);
 }
 
-/* Shared section heading (quiet, type-led: sentence-case kicker, no eyebrow
- * tracking). Owned here so every landing section reads as one system. */
-.lab-section__title {
-  max-width: 36rem;
+.capabilities__kicker {
   margin: 0;
-  font-size: 1.875rem;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--lab-ink);
+  font-family: var(--md-sys-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--health-ai-ember-deep);
 }
 
-.lab-section__lede {
-  margin-top: 0.75rem;
+.capabilities__title {
+  margin: 12px 0 0;
   max-width: 36rem;
-  font-size: 0.9375rem;
+  font-family: var(--health-ai-font-display);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: var(--health-ai-display-tracking);
+  color: var(--health-ai-ink);
+  text-wrap: balance;
+}
+
+.capabilities__lede {
+  margin: 12px 0 0;
+  max-width: var(--health-ai-measure);
+  font-size: 16px;
   line-height: 1.6;
-  color: var(--lab-muted);
+  color: var(--health-ai-muted);
 }
 
-.lab-section--tinted {
-  background: var(--lab-surface-2);
-}
-
-.lab-rows {
+.cap-list {
   list-style: none;
-  margin: 2.5rem 0 0;
+  margin: 40px 0 0;
   padding: 0;
 }
 
-.lab-row {
+.cap-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  border-top: 1px solid var(--lab-border);
-  padding: 1.25rem 0;
+  gap: 16px;
+  min-height: var(--md-sys-target-min);
+  padding: 20px 12px;
+  border-top: 1px solid var(--health-ai-line);
+  border-left: 2px solid transparent;
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-.lab-row:last-child {
-  border-bottom: 1px solid var(--lab-border);
+.cap-row:last-child {
+  border-bottom: 1px solid var(--health-ai-line);
 }
 
-.lab-row__index {
-  width: 2.5rem;
+/* Hover is an ink-and-ember affair only: title warms, index ignites, arrow
+ * nudges, a hairline ember rule grows in. No background fills, no sliding. */
+.cap-row:hover {
+  border-left-color: var(--health-ai-ember);
+}
+
+.cap-row:hover .cap-row__index {
+  color: var(--health-ai-ember-deep);
+}
+
+.cap-row:hover .cap-row__title {
+  color: var(--health-ai-ember-deep);
+}
+
+.cap-row:focus-visible {
+  outline: none;
+  box-shadow: var(--md-sys-focus-ring);
+}
+
+.cap-row__index {
   flex-shrink: 0;
+  width: 40px;
   font-family: var(--md-sys-font-mono);
-  font-size: 0.875rem;
-  color: var(--lab-muted);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--health-ai-ember);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-.lab-row__icon {
-  display: flex;
+.cap-row__icon {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
+  border: 1px solid var(--health-ai-line);
   border-radius: var(--md-sys-shape-md);
-  background: var(--lab-surface-2);
-  color: var(--lab-muted);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--health-ai-ember-deep);
 }
 
-.lab-row__body {
+.cap-row__glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.cap-row__body {
   flex: 1;
   min-width: 0;
 }
 
-.lab-row__title {
+.cap-row__title {
   display: block;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
-  color: var(--lab-ink);
+  letter-spacing: -0.01em;
+  color: var(--health-ai-ink);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-.lab-row__desc {
+.cap-row__desc {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  color: var(--lab-muted);
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--health-ai-muted);
 }
 
-.lab-row__arrow {
+.cap-row__arrow {
   flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
-  color: var(--lab-muted);
+  width: 18px;
+  height: 18px;
+  color: var(--health-ai-muted);
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-/* Shared icon size — sections reference .lab-icon so icon metrics have one
+.cap-row:hover .cap-row__arrow {
+  transform: translateX(4px);
+  color: var(--health-ai-ember-deep);
+}
+
+/* Shared icon size — sections reference .icon so icon metrics have one
  * rule instead of per-component duplicates. */
-.lab-icon {
+.icon {
   flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.lab-icon--sm {
+.icon--sm {
   width: 1rem;
   height: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .capabilities__inner {
+    padding: 96px var(--md-sys-container-padding-desktop);
+  }
+
+  .capabilities__title {
+    font-size: 48px;
+  }
+
+  .capabilities__lede {
+    font-size: 18px;
+  }
+
+  .cap-list {
+    margin-top: 56px;
+  }
+
+  .cap-row {
+    gap: 24px;
+    padding: 28px 16px;
+  }
+
+  .cap-row__index {
+    width: 56px;
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-row,
+  .cap-row__index,
+  .cap-row__title,
+  .cap-row__arrow {
+    transition: none;
+  }
+
+  .cap-row:hover .cap-row__arrow {
+    transform: none;
+  }
 }

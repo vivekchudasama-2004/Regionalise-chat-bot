@@ -1,24 +1,39 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { LanguageProvider } from "@/components/chat/model/language-context";
-import OnboardingModal from "@/components/onboarding/components/OnboardingModal";
-import ToastProvider from "@/shared/components/ToastProvider";
-import { KeyboardShortcutsProvider } from "@/shared/components/KeyboardShortcuts";
-import { AccessibilityProvider } from "@/shared/components/AccessibilityProvider";
+import { LanguageProvider } from "@/features/chat/model/language-context";
+import OnboardingModal from "@/features/onboarding/components/OnboardingModal";
+import ToastProvider from "@/components/providers/ToastProvider";
+import { KeyboardShortcutsProvider } from "@/components/feedback/KeyboardShortcuts";
+import { AccessibilityProvider } from "@/components/providers/AccessibilityProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
+});
+
+// UI direction v2: display face for landing headlines (body stays Inter/Geist).
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://health-ai.app"),
+  alternates: { canonical: "https://health-ai.app" },
   title: {
     default: "Health AI Assistant - Your Personal Medical Chatbot",
     template: "%s | Health AI"
@@ -66,11 +81,31 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // WHY project-standards §17: minimum JSON-LD (WebSite + Organization).
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "Health AI Assistant",
+        url: "https://health-ai.app",
+      },
+      {
+        "@type": "Organization",
+        name: "Health AI",
+        url: "https://health-ai.app",
+      },
+    ],
+  };
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-x-clip`}
+        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} antialiased overflow-x-clip`}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <Providers>
           <AccessibilityProvider>
             <KeyboardShortcutsProvider>

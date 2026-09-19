@@ -1,4 +1,5 @@
-const API_BASE_URL = (process.env as any).NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api';
+const API_BASE_URL =
+    (process.env.NEXT_PUBLIC_API_URL as string | undefined) || 'http://127.0.0.1:8001/api';
 
 interface RequestOptions extends RequestInit {
     token?: string;
@@ -50,8 +51,61 @@ class ApiClient {
         });
     }
 
-    // Report endpoints
-    async analyzeReport(data: { file?: File, text?: string }, token: string) {
+    // Translation endpoint (typed; replaces raw fetch in chat screens)
+    async translateTexts(texts: string[], targetLang: string): Promise<string[]> {
+        const response = await fetch(`${API_BASE_URL}/translate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ texts, target_lang: targetLang }),
+        });
+        if (!response.ok) {
+            const err = new Error('Translation failed') as Error & { status?: number };
+            err.status = response.status;
+            throw err;
+        }
+        const data = await response.json();
+        return (data.translated_texts || []) as string[];
+    }
+
+    // Speech-to-text endpoint (typed; replaces raw fetch in chat screens)
+    async speechToText(file: Blob, language: string): Promise<string> {
+        const formData = new FormData();
+        formData.append('file', file, 'recording.webm');
+        formData.append('language', language);
+        const response = await fetch(`${API_BASE_URL}/speech/stt`, {
+            method: 'POST',
+            body: formData,
+        });
+        if (!response.ok) {
+            const err = new Error('Speech to text failed') as Error & { status?: number };
+            err.status = response.status;
+            throw err;
+        }
+        const data = await response.json();
+        return (data.text || '') as string;
+    }
+
+    // Text-to-speech endpoint (typed blob; replaces raw fetch in useTts).
+    // Signal stays caller-owned so a new tap can abort an in-flight request.
+    async textToSpeechBlob(text: string, language: string, signal: AbortSignal): Promise<Blob> {
+        const response = await fetch(`${API_BASE_URL}/speech/tts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, language }),
+            signal,
+        });
+        if (!response.ok) {
+            const err = new Error('Text to speech failed') as Error & { status?: number };
+            err.status = response.status;
+            throw err;
+        }
+        return response.blob();
+    }
+
+    // Report endpoints — authenticated: the backend requires a valid Appwrite
+    // JWT (paid LLM spend must never be anonymously reachable). The real JWT
+    // is minted here via getAuthHeaders(); callers pass no token.
+    async analyzeReport(data: { file?: File, text?: string }) {
         const formData = new FormData();
 
         if (data.file) {
@@ -62,10 +116,11 @@ class ApiClient {
             formData.append('text', data.text);
         }
 
+        const { getAuthHeaders } = await import('./auth');
         const response = await fetch(`${API_BASE_URL}/reports/analyze`, {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer ${token}`
+                ...(await getAuthHeaders()),
                 // Content-Type is likely automatically set with boundary for FormData
             },
             body: formData

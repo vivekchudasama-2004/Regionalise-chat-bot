@@ -36,8 +36,8 @@ export async function GET(req: NextRequest) {
             ORDER BY created_at DESC
         `;
         return NextResponse.json({ subscriptions });
-    } catch (error: any) {
-        if (error.message?.includes('does not exist')) {
+    } catch (error: unknown) {
+        if (error instanceof Error && error.message.includes('does not exist')) {
             return NextResponse.json({ subscriptions: [], needsSetup: true });
         }
         console.error('Error fetching subscriptions:', error);

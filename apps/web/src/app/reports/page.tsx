@@ -1,3 +1,3 @@
-import ReportsPage from '@/pages/reports';
+import ReportsPage from '@/features/reports/ReportsView';
 
 export default ReportsPage;
