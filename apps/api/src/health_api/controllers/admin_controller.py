@@ -69,7 +69,11 @@ def delete_user(user_id: str):
         # 2. Cleanup associated data (best-effort; primary deletion already succeeded)
         try:
             chat_repository.delete_all_for_user(user_id)
+            file_urls = report_repository.list_file_urls_by_user(user_id)
             report_repository.delete_by_user(user_id)
+            search_log_repository.delete_by_user(user_id)
+            from health_api.controllers.auth_controller import _delete_storage_files_best_effort
+            _delete_storage_files_best_effort(file_urls)
         except Exception as cleanup_error:
             print(f"Cleanup Error for user {user_id}: {cleanup_error}")
 
@@ -399,3 +403,42 @@ def get_analytics_effectiveness():
     except Exception as e:
         print(f"Effectiveness Error: {e}")
         return {"score": 0, "sentiment": "Error", "analysis": "Failed to calculate score."}
+
+
+# --- Retention run (COMP-H2: DPDP storage limitation) ---
+
+
+def run_retention():
+    """Admin-triggered retention sweep. Schedules: search logs older than
+    SEARCH_LOG_RETENTION_DAYS (90d) are deleted; TTS mp3s past their TTL are
+    purged. OTP docs self-expire on verify and are purged opportunistically on
+    send, so no global OTP scan here (unbounded cross-email scan avoided).
+
+    Intended to run on a schedule (Render cron / manual). Idempotent: running
+    twice deletes nothing the second time. Returns per-class counts.
+    """
+    from health_api.services.retention import SEARCH_LOG_RETENTION_DAYS
+    from health_api.services.speech.tts import (
+        TTS_FILE_TTL_SECONDS,
+        purge_stale_tts_files,
+    )
+
+    cutoff = (datetime.utcnow() - timedelta(days=SEARCH_LOG_RETENTION_DAYS)).isoformat()
+    try:
+        search_purged = search_log_repository.purge_older_than(cutoff)
+    except Exception as e:
+        print(f"Retention search-log purge Error: {e}")
+        search_purged = 0
+    try:
+        tts_purged = purge_stale_tts_files()
+    except Exception as e:
+        print(f"Retention TTS purge Error: {e}")
+        tts_purged = 0
+    return {
+        "success": True,
+        "search_logs_purged": search_purged,
+        "search_log_cutoff": cutoff,
+        "search_log_retention_days": SEARCH_LOG_RETENTION_DAYS,
+        "tts_files_purged": tts_purged,
+        "tts_ttl_seconds": TTS_FILE_TTL_SECONDS,
+    }

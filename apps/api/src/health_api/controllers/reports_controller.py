@@ -15,6 +15,11 @@ from health_api.services.report_analysis.extractor import extract_image_text_via
 
 LIGHTNING_API_KEY = os.getenv("LIGHTNING_API_KEY")
 
+# WHY launch-checklist §6 + project-standards §12: bound uploads at the edge.
+MAX_REPORT_BYTES = 10 * 1024 * 1024
+MAX_TEXT_CHARS = 100_000
+_ALLOWED_REPORT_TYPES = {"application/pdf", "text/plain", "text/csv"}
+
 if not LIGHTNING_API_KEY:
     print("Warning: LIGHTNING_API_KEY not found. Report analysis will fail.")
 
@@ -37,7 +42,14 @@ async def analyze_report(
     try:
         if file:
             content = await file.read()
-            content_type = file.content_type
+            if len(content) > MAX_REPORT_BYTES:
+                raise HTTPException(status_code=413, detail="File too large (max 10MB)")
+            # WHY: never trust the client-supplied MIME header alone — sniff
+            # magic bytes, fall back to the header only for text/*.
+            content_type = (file.content_type or "").lower()
+            sniffed_pdf = content[:5] == b"%PDF-"
+            if sniffed_pdf:
+                content_type = "application/pdf"
 
             print(f"Processing file: {file.filename} ({content_type})")
 
@@ -75,6 +87,8 @@ async def analyze_report(
                     raise HTTPException(status_code=400, detail="Unsupported file type. Please upload PDF, Text, or Image.")
 
         elif text:
+            if len(text) > MAX_TEXT_CHARS:
+                raise HTTPException(status_code=413, detail="Text too large (max 100k chars)")
             report_text = text
 
     except HTTPException as he:

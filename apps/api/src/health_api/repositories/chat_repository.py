@@ -92,6 +92,15 @@ class ChatRepository:
             for doc in batch["documents"]:
                 self._db.delete_document(CHAT_DB_ID, col, doc["$id"])
 
+    def list_messages_by_user(self, user_id: str, kind: str, limit: int = 100) -> list:
+        """Newest-first messages for one user (data-export path, capped)."""
+        col = CHAT_MESSAGES_COLLECTION_ID if kind == "ai" else REGIONAL_CHAT_MESSAGES_COLLECTION_ID
+        result = self._db.list_documents(
+            CHAT_DB_ID, col,
+            queries=[Query.equal("userId", user_id), Query.order_desc("$createdAt"), Query.limit(limit)],
+        )
+        return result.get("documents", [])
+
     # --- analytics aggregation (single scan instead of per-user queries) ---
 
     def count_grouped_by_user(self, collection_id: str, attribute: str, cap: int = 1000) -> dict:

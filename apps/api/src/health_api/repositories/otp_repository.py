@@ -42,6 +42,29 @@ class OtpRepository:
             data={"isUsed": True},
         )
 
+    def purge_expired(self, email: str, now_iso: str, limit: int = 100) -> int:
+        """Delete expired OTP docs for one email (retention: no stale codes).
+
+        Called opportunistically on send (bounded to the account's own rows)
+        and from the admin retention run. Never raises — cleanup must not fail
+        the OTP send path.
+        """
+        try:
+            result = self._db.list_documents(
+                CHAT_DB_ID, OTP_COLLECTION_ID,
+                queries=[
+                    Query.equal("email", email),
+                    Query.less_than("expiresAt", now_iso),
+                    Query.limit(limit),
+                ],
+            )
+            docs = result.get("documents", [])
+            for doc in docs:
+                self._db.delete_document(CHAT_DB_ID, OTP_COLLECTION_ID, doc["$id"])
+            return len(docs)
+        except Exception:
+            return 0
+
 
 # Module-level singleton (stateless)
 otp_repository = OtpRepository()

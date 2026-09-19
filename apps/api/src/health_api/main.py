@@ -4,13 +4,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI
+import asyncio
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
 import os
 
 from health_api.core.config import API_TITLE
-from health_api.middleware.cors import install_cors
+from health_api.core.observability import log_event
+from health_api.middleware.cors import install_cors, install_security_headers
 from health_api.routes import (
     admin_routes,
     auth_routes,
@@ -25,10 +30,15 @@ from health_api.routes import (
 
 app = FastAPI(title=API_TITLE)
 
-# Pipeline order (project-standards §8): CORS -> request-id/log -> compress.
+# Pipeline order (project-standards §8 / API-01):
+#   CORS -> security-headers -> GZip -> RequestID/log -> timeout ->
+#   route auth (Depends[get_current_user]) -> rate-limit (route Depends) ->
+#   404 handler -> error-log -> JSON error envelope.
 # NOTE: Starlette runs later-added middleware FIRST, so RequestIDMiddleware is
-# added last to execute first on the way in.
+# added last to execute first on the way in; TimeoutMiddleware is added after
+# it so timeouts wrap handler execution but still carry the request ID.
 install_cors(app)
+install_security_headers(app)
 
 # Compress JSON responses (hospital list / analytics payloads shrink ~5-10x).
 # SSE streams are excluded by minimum_size + streaming semantics.
@@ -36,11 +46,60 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 from health_api.core.observability import RequestIDMiddleware, metrics_snapshot, render_prometheus
 
+REQUEST_TIMEOUT_SECONDS = 180  # bounds a hung handler; SSE streams return fast (generator), body streams after
+
+
+class RequestTimeoutMiddleware(BaseHTTPMiddleware):
+    """Return 504 JSON if a handler exceeds REQUEST_TIMEOUT_SECONDS.
+
+    Applies to handler execution only (call_next); response-body streaming
+    (SSE) happens after the handler returns, so long-lived streams are not
+    cut off by this budget.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        try:
+            return await asyncio.wait_for(call_next(request), timeout=REQUEST_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError:
+            log_event(
+                "http_timeout",
+                method=request.method,
+                endpoint=request.url.path,
+                timeout_s=REQUEST_TIMEOUT_SECONDS,
+            )
+            return JSONResponse(status_code=504, content={"detail": "Request timed out"})
+
+
+app.add_middleware(RequestTimeoutMiddleware)
+
 app.add_middleware(RequestIDMiddleware)
+
+
+@app.exception_handler(404)
+async def _json_404(request: Request, exc):
+    """Uniform JSON 404 (instead of Starlette's default) with the route path."""
+    return JSONResponse(status_code=404, content={"detail": f"Not found: {request.url.path}"})
+
+
+@app.exception_handler(Exception)
+async def _json_500(request: Request, exc):
+    """Last-resort error log + JSON envelope so unexpected failures never
+    leak tracebacks / secrets to clients."""
+    request_id = getattr(request.state, "request_id", "unknown")
+    log_event(
+        "unhandled_error",
+        request_id=request_id,
+        method=request.method,
+        endpoint=request.url.path,
+        error_type=type(exc).__name__,
+    )
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # TTS chunk files are served by URL so clients can start playback of sentence 1
 # while the rest are still generating (see /api/speech/tts/chunks).
-_STATIC_AUDIO_DIR = os.path.join(os.getcwd(), "static", "audio")
+# Single canonical dir: apps/api/static/audio (src/static removed as duplicate).
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # apps/api/src/health_api -> apps/api
+_STATIC_AUDIO_DIR = os.path.join(_BASE_DIR, "static", "audio")
 if not os.path.exists(_STATIC_AUDIO_DIR):
     os.makedirs(_STATIC_AUDIO_DIR, exist_ok=True)
 # html=False: never serve directory indexes or auto index.html from the
@@ -110,6 +169,13 @@ async def health():
     return JSONResponse(body, status_code=200 if core_ok else 503)
 
 
+@app.get("/api/health")
+async def api_health_alias():
+    """WHY project-standards §10: standard contract path. Alias of /health
+    (same shape) so monitors and clients can use the conventional URL."""
+    return await health()
+
+
 _llm_probe_cache: dict = {"ts": 0.0, "result": "unknown"}
 _LLM_PROBE_TTL_SECONDS = 60
 
@@ -149,8 +215,18 @@ def get_ngrok_url():
 
 @app.on_event("startup")
 async def startup_event():
+    # Windows consoles default to cp1252, where emoji prints raise
+    # UnicodeEncodeError and FAIL STARTUP (reproduced 2026-09-18: the whole
+    # app refused to boot). Reconfigure once, fail-soft.
+    try:
+        import sys
+
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     print("\n" + "=" * 50)
-    print(f"🚀 API Running on: http://127.0.0.1:8001")
+    print("API Running on: http://127.0.0.1:8001")
 
     # Warm up the embedding model in the background so the first
     # RAG query doesn't pay cold-start latency.
@@ -162,6 +238,38 @@ async def startup_event():
         threading.Thread(target=warmup_embeddings, daemon=True).start()
     except Exception as e:
         print(f"Embedding warmup skipped: {e}")
+
+    # DEBT-ARCH-04: Render free tier has an ephemeral disk — ChromaDB is
+    # erased on every redeploy. If the collection is empty at boot and a
+    # snapshot URL is configured, restore it (or log a loud warning so RAG
+    # never fails silently until manual reingest).
+    try:
+        from health_api.db.chroma import ensure_vectorstore_seeded
+
+        threading.Thread(target=ensure_vectorstore_seeded, daemon=True).start()
+    except Exception as e:
+        print(f"Chroma seed check skipped: {e}")
+
+    # BE-01/PERF-03: periodic TTS retention sweep (the "cron" half of the
+    # disk-leak fix — generation also purges opportunistically). Orphaned
+    # chunk mp3s can never accumulate past one TTL interval.
+    try:
+        from health_api.services.speech.tts import (
+            TTS_FILE_TTL_SECONDS,
+            purge_stale_tts_files,
+        )
+
+        def _tts_sweep_loop() -> None:
+            while True:
+                time.sleep(TTS_FILE_TTL_SECONDS)
+                try:
+                    purge_stale_tts_files()
+                except Exception:
+                    pass
+
+        threading.Thread(target=_tts_sweep_loop, daemon=True).start()
+    except Exception as e:
+        print(f"TTS sweep thread skipped: {e}")
 
     public_url = get_ngrok_url()
     if public_url:

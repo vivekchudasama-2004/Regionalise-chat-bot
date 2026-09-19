@@ -39,3 +39,51 @@ def reset_vectorstore() -> None:
     global _vectorstore
     with _lock:
         _vectorstore = None
+
+
+def ensure_vectorstore_seeded() -> None:
+    """Startup hook for ephemeral disks (Render free tier, DEBT-ARCH-04).
+
+    If the Chroma collection is empty at boot:
+    - when CHROMA_SNAPSHOT_URL is set, download + extract a compressed
+      snapshot into VECTOR_DB_DIR and reset the singleton;
+    - otherwise log a loud warning so RAG degrades visibly, never silently.
+    Safe to run in a background thread; never raises.
+    """
+    try:
+        store = get_vectorstore()
+        try:
+            count = store._collection.count()
+        except Exception:
+            count = -1
+        if count and count > 0:
+            return
+        snapshot_url = os.environ.get("CHROMA_SNAPSHOT_URL", "").strip()
+        if not snapshot_url:
+            print(
+                "Chroma collection is empty and CHROMA_SNAPSHOT_URL is unset — "
+                "RAG will return no citations until documents are ingested. "
+                "Set CHROMA_SNAPSHOT_URL to a .tar.gz snapshot or run reingest."
+            )
+            return
+        import tarfile
+        import tempfile
+        import urllib.request
+
+        print(f"Chroma empty — restoring snapshot from {snapshot_url[:60]}…")
+        os.makedirs(VECTOR_DB_DIR, exist_ok=True)
+        with tempfile.NamedTemporaryFile(suffix=".tar.gz", delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            urllib.request.urlretrieve(snapshot_url, tmp_path)
+            with tarfile.open(tmp_path, "r:gz") as tar:
+                tar.extractall(path=VECTOR_DB_DIR)
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except Exception:
+                pass
+        reset_vectorstore()
+        print("Chroma snapshot restored.")
+    except Exception as e:
+        print(f"Chroma seed check failed (non-fatal): {e}")

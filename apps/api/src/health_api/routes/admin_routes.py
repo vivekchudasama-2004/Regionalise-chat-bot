@@ -32,5 +32,9 @@ router.add_api_route("/analytics/heatmap", admin_controller.get_analytics_heatma
 router.add_api_route("/analytics/insights", admin_controller.get_analytics_insights, methods=["GET"])
 router.add_api_route("/analytics/effectiveness", admin_controller.get_analytics_effectiveness, methods=["GET"])
 
+# Retention sweep (COMP-H2: DPDP storage limitation). Admin-only + rate-limited
+# like every other /api/admin/* route via the router-level dependencies.
+router.add_api_route("/retention/run", admin_controller.run_retention, methods=["POST"])
+
 # Answer feedback (thumbs up/down captured from /api/chat/feedback)
 router.add_api_route("/feedback/summary", chat_controller.feedback_summary, methods=["GET"])

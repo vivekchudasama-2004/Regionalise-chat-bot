@@ -1,7 +1,12 @@
-﻿from fastapi import HTTPException, BackgroundTasks
+﻿from fastapi import Depends, HTTPException, BackgroundTasks
+from health_api.core.security import get_current_user
 from health_api.schemas.auth import SendOTPRequest, VerifyOTPRequest
 from health_api.repositories.otp_repository import otp_repository
 from health_api.repositories.user_repository import user_repository
+from health_api.repositories.chat_repository import chat_repository
+from health_api.repositories.report_repository import report_repository
+from health_api.repositories.search_log_repository import search_log_repository
+from health_api.services.retention import extract_storage_file_id
 from health_api.services.email import send_email_via_smtp
 import hashlib
 import secrets
@@ -53,6 +58,13 @@ async def send_otp(payload: SendOTPRequest, background_tasks: BackgroundTasks):
     try:
         # 3. Store ONLY the hash — never the plaintext code
         otp_repository.create(email, _hash_otp(email, otp), expires_at)
+
+        # 3b. Opportunistic retention: drop this email's already-expired OTP
+        # docs so stale codes never accumulate (COMP-H2; bounded + fail-soft).
+        try:
+            otp_repository.purge_expired(email, datetime.datetime.utcnow().isoformat())
+        except Exception:
+            pass
 
         # 4. Send Email (Background Task)
         subject = f"Your Login Code: {otp}"
@@ -135,3 +147,83 @@ async def verify_otp(payload: VerifyOTPRequest):
     except Exception as e:
         print(f"Verify OTP Error: {e}")
         raise HTTPException(status_code=500, detail="Verification failed. Please try again later.")
+
+
+# ---------------------------------------------------------------------------
+# Self-service data rights (COMP-H3: DPDP/GDPR access + erasure).
+# Authenticated users export or delete their own chats/messages/reports,
+# stored report file objects, and search logs (COMP-H2/COMP-M2 covered:
+# file URLs are resolved to object IDs and deleted best-effort).
+# ---------------------------------------------------------------------------
+_EXPORT_LIMIT = 100
+
+
+async def export_my_data(current_user: dict = Depends(get_current_user)):
+    """Return the caller's own sessions, messages, and reports (capped)."""
+    user_id = current_user.get("$id", "")
+    try:
+        sessions = chat_repository.list_sessions_by_user(user_id, limit=_EXPORT_LIMIT)
+        messages = []
+        for kind in ("ai", "regional"):
+            messages.extend(chat_repository.list_messages_by_user(user_id, kind, limit=_EXPORT_LIMIT))
+        reports = report_repository.list_by_user(user_id, limit=_EXPORT_LIMIT)
+        return {
+            "user": {"id": user_id, "email": current_user.get("email")},
+            "sessions": sessions,
+            "messages": messages,
+            "reports": reports,
+            "truncated": (
+                len(sessions) >= _EXPORT_LIMIT
+                or len(messages) >= 2 * _EXPORT_LIMIT
+                or len(reports) >= _EXPORT_LIMIT
+            ),
+        }
+    except Exception as e:
+        print(f"Export data Error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to export your data. Please try again later.")
+
+
+async def delete_my_data(current_user: dict = Depends(get_current_user)):
+    """Delete the caller's own sessions, messages, reports, stored report
+    files, and search logs (COMP-H3 + COMP-H2/COMP-M2 orphan cleanup).
+
+    Irreversible. OTP docs for the account email are left to their 10-minute
+    expiry; the Appwrite auth user itself is removed from the dashboard by an
+    admin (admin_users delete path) until a platform-level deletion lands.
+    """
+    user_id = current_user.get("$id", "")
+    try:
+        chat_repository.delete_all_for_user(user_id)
+        # Collect storage file URLs BEFORE deleting the docs that reference them.
+        file_urls = report_repository.list_file_urls_by_user(user_id)
+        report_repository.delete_by_user(user_id)
+        search_log_repository.delete_by_user(user_id)
+        _delete_storage_files_best_effort(file_urls)
+        return {"success": True, "message": "Your chats, messages, reports, stored files, and search history were deleted."}
+    except Exception as e:
+        print(f"Delete data Error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete your data. Please try again later.")
+
+
+def _delete_storage_files_best_effort(file_urls: list) -> int:
+    """Delete Appwrite Storage objects referenced by report docs.
+
+    Fail-soft by design: unconfigured bucket, unparseable URLs, and per-file
+    errors are skipped (logged) so one bad reference never fails erasure.
+    Returns the number of objects deleted.
+    """
+    from health_api.services.appwrite.client import REPORT_STORAGE_BUCKET_ID, storage_service
+
+    if not REPORT_STORAGE_BUCKET_ID:
+        return 0
+    deleted = 0
+    for url in file_urls:
+        file_id = extract_storage_file_id(url if isinstance(url, str) else None)
+        if not file_id:
+            continue
+        try:
+            storage_service.delete_file(REPORT_STORAGE_BUCKET_ID, file_id)
+            deleted += 1
+        except Exception as e:
+            print(f"Storage cleanup skipped {file_id}: {type(e).__name__}")
+    return deleted

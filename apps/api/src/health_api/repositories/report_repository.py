@@ -21,6 +21,27 @@ class ReportRepository:
             queries=[Query.order_desc("timestamp"), Query.limit(limit)],
         )
 
+    def list_by_user(self, user_id: str, limit: int = 100) -> list:
+        """Newest-first report documents for one user (data-export path, capped)."""
+        result = self._db.list_documents(
+            REPORT_DB_ID, REPORTS_COLLECTION_ID,
+            queries=[Query.equal("userId", user_id), Query.order_desc("timestamp"), Query.limit(limit)],
+        )
+        return result.get("documents", [])
+
+    def list_file_urls_by_user(self, user_id: str, limit: int = 100) -> list[str]:
+        """Storage file URLs on one user's reports (orphan cleanup on erasure)."""
+        result = self._db.list_documents(
+            REPORT_DB_ID, REPORTS_COLLECTION_ID,
+            queries=[Query.equal("userId", user_id), Query.limit(limit)],
+        )
+        urls: list[str] = []
+        for doc in result.get("documents", []):
+            url = doc.get("fileUrl")
+            if url:
+                urls.append(url)
+        return urls
+
     def delete_by_user(self, user_id: str, limit: int = 100) -> None:
         result = self._db.list_documents(
             REPORT_DB_ID, REPORTS_COLLECTION_ID,
