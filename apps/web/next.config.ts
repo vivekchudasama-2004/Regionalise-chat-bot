@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import path from "path";
+import { fileURLToPath } from "url";
 
 // Security headers applied to every route. The CSP is intentionally
 // script/style-unsafe-inline+unsafe-eval: Next.js fluid + Tailwind runtime
@@ -36,24 +38,45 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+// Monorepo root (Health-Assistance/) — Turbopack needs this because a stray
+// package-lock.json in C:\Users\vivek (outside the repo) makes it warn:
+// "Next.js ignored package-lock.json ... set `turbopack.root`".
+const monorepoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../.."
+);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,
+  turbopack: {
+    root: monorepoRoot,
+  },
+  // STRUCT-01 note: page views live in src/features/<domain>/*View.tsx
+  // (NOT src/pages/ — Next reserves src/pages as the Pages Router and fails
+  // the build with "App Router and Pages Router both match path" when both
+  // exist). app/<route>/page.tsx files are thin shells importing the view.
+  // DS-02: retired IA routes redirect here (not separate redirect pages).
+  // Edge-level 308 permanent redirects for retired IA routes —
+  // no React mount, no CLS, handled at the edge.
+  async redirects() {
+    return [
+      { source: '/activity', destination: '/dashboard', permanent: true },
+      { source: '/data-chat', destination: '/chat', permanent: true },
+      { source: '/regional-chat', destination: '/chat', permanent: true },
+      { source: '/settings', destination: '/profile', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
       },
-      {
-        source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, s-maxage=31536000, immutable" }],
-      },
-      {
-        source: "/_next/image/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400" }],
-      },
+      // NOTE: no Cache-Control overrides for /_next/static/* or /_next/image/*
+      // — Next.js sets its own immutable caching there, and custom values
+      // trigger a "can break development behavior" warning in the terminal.
       {
         source: "/static/audio/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, immutable" }],

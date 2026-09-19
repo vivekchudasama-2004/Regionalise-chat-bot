@@ -25,6 +25,10 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Audit (high+)
+        run: npm audit --audit-level=high
 
   backend:
     name: Backend (compile)
@@ -45,3 +49,5 @@ jobs:
         run: pip install -r requirements.txt pytest
       - name: Byte-compile every module (syntax gate)
         run: python -m compileall -q src scripts reingest_documents.py
+      - name: Unit tests
+        run: pytest tests/unit -q

@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /signup
+Allow: /privacy
+Allow: /terms
+Disallow: /api/
+Disallow: /admin
+Disallow: /chat
+Disallow: /dashboard
+Disallow: /reports
+Disallow: /hospitals
+Disallow: /outbreaks
+Disallow: /profile
+Disallow: /activity
+Disallow: /data-chat
+Disallow: /regional-chat
+Disallow: /settings
+Disallow: /reset-password
+
+Sitemap: https://health-ai.app/sitemap.xml

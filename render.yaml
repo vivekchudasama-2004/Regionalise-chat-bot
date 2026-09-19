@@ -19,6 +19,12 @@ services:
       # Free plan has 512MB RAM: 'nim' keeps torch out of memory.
       # (EMBEDDING_MODEL should be nvidia/nv-embedqa-e5-v5 with this.)
       - key: EMBEDDING_PROVIDER
+        sync: false          # nim on Render (local only for dev)
+      - key: EMBEDDING_MODEL
+        sync: false          # nvidia/nv-embedqa-e5-v5 with nim
+      - key: BREVO_API_KEY
+        sync: false          # optional SMTP-fallback (Brevo HTTP API)
+      - key: BREVO_SENDER_EMAIL
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false          # set to your Vercel URL, e.g. https://<app>.vercel.app
@@ -47,6 +53,4 @@ services:
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASSWORD
-        sync: false
-      - key: EMBEDDING_MODEL
         sync: false

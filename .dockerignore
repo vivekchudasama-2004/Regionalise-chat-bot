@@ -5,21 +5,41 @@
 # Python
 __pycache__
 *.pyc
+*.pyo
 .venv
+venv/
 .pytest_cache
+.mypy_cache
 
-# Node
+# Node (web context builds from apps/web; belt-and-braces for root builds)
 node_modules
 .next
 apps/web/.next
+apps/web/node_modules
 
-# Runtime state (mounted as volumes instead)
+# Runtime state (mounted as volumes instead — never bake into the image)
 apps/api/chroma_db
-apps/api/data/*.pdf
+chroma_db
+apps/api/data
+data/
 apps/api/static/audio
+static/audio
+*.mp3
+*.wav
+logs/
+*.jsonl
 
-# Env & IDE
+# Env & secrets — NEVER in the image. Compose injects via env_file at runtime;
+# Render/Vercel inject via dashboard. Covers .env, .env.local, .env.*.
 .env
-.env.local
+.env.*
+*.env
+!.env.example
+apps/api/.env
+apps/web/.env.local
+
+# IDE & OS
 .idea
 .vscode
+.DS_Store
+Thumbs.db
