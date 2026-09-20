@@ -196,14 +196,14 @@ class TestTranslateCaps:
 
 class TestRoleAcl:
     def test_admin_role_update_rejects_unknown_role(self):
-        # Controller-level guard runs before any repository call.
-        from health_api.controllers.admin_controller import update_user_role
+        # Schema-level enum rejects before any repository call (422 at the
+        # boundary; controller never sees an invalid role).
+        from pydantic import ValidationError
+
         from health_api.schemas.admin import RoleUpdateRequest
 
-        req = RoleUpdateRequest(role="superadmin")  # not in {admin, user}
-        with pytest.raises(HTTPException) as exc:
-            update_user_role("user-x", req)
-        assert exc.value.status_code == 400
+        with pytest.raises(ValidationError):
+            RoleUpdateRequest(role="superadmin")  # not in {admin, user}
 
     def test_admin_endpoints_require_admin_dependency(self):
         from health_api.routes.admin_routes import router

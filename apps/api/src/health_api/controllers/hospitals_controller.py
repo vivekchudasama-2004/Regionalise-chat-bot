@@ -10,10 +10,10 @@ from health_api.core.config import appwrite_api_key_present
 
 async def search_hospitals(
     background_tasks: BackgroundTasks,
-    query: Optional[str] = Query(None, description="Search by hospital name or speciality"),
-    city: Optional[str] = Query(None, description="Filter by city"),
-    lat: Optional[float] = Query(None, description="Latitude for proximity search"),
-    lng: Optional[float] = Query(None, description="Longitude for proximity search"),
+    query: Optional[str] = Query(None, min_length=1, max_length=200, description="Search by hospital name or speciality"),
+    city: Optional[str] = Query(None, min_length=1, max_length=200, description="Filter by city"),
+    lat: Optional[float] = Query(None, ge=-90, le=90, description="Latitude for proximity search"),
+    lng: Optional[float] = Query(None, ge=-180, le=180, description="Longitude for proximity search"),
     limit: int = Query(10, ge=1, le=50, description="Max results (capped at 50)"),
 ):
     """Search for hospitals based on query and city."""

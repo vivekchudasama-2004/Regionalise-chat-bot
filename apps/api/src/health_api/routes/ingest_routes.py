@@ -14,11 +14,23 @@ router.add_api_route(
     methods=["POST"],
     dependencies=[Depends(require_admin), Depends(upload_rate_limit)],
 )
-router.add_api_route("/files", ingest_controller.list_files, methods=["GET"])
+# KB filenames + ingest job status leak corpus info — admin-only like
+# upload/delete (router already requires any authenticated user).
+router.add_api_route(
+    "/files",
+    ingest_controller.list_files,
+    methods=["GET"],
+    dependencies=[Depends(require_admin)],
+)
 router.add_api_route(
     "/files/{filename}",
     ingest_controller.delete_file,
     methods=["DELETE"],
     dependencies=[Depends(require_admin)],
 )
-router.add_api_route("/jobs/{job_id}", ingest_controller.get_job_status, methods=["GET"])
+router.add_api_route(
+    "/jobs/{job_id}",
+    ingest_controller.get_job_status,
+    methods=["GET"],
+    dependencies=[Depends(require_admin)],
+)

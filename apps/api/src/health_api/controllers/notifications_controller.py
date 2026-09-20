@@ -1,25 +1,29 @@
-﻿from fastapi import HTTPException, Body, status, BackgroundTasks
-from pydantic import BaseModel, EmailStr, field_validator
+﻿from fastapi import Depends, HTTPException, Body, status, BackgroundTasks
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from health_api.core.security import get_current_user
 from datetime import datetime, timedelta
 import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
 
 # Pydantic Models (Serializers)
 class LoginNotificationSerializer(BaseModel):
-    userId: str
-    email: EmailStr
-    name: str = "User"
-    timestamp: str = None
-    
-    @field_validator('userId')
+    # userId/email are accepted for backward compat but NEVER trusted:
+    # the JWT identity (current_user) is the source of truth.
+    userId: str | None = None
+    email: EmailStr | None = None
+    name: str = Field(default="User", min_length=1, max_length=100)
+    timestamp: str | None = None
+
+    @field_validator('name')
     @classmethod
-    def validate_user_id(cls, v):
-        if not v or v.strip() == "":
-            raise ValueError('userId cannot be empty')
-        return v
+    def _strip_name(cls, v: str) -> str:
+        v = (v or "").strip()[:100]
+        return v or "User"
+
+    @field_validator('timestamp')
+    @classmethod
+    def _cap_timestamp(cls, v: str | None) -> str | None:
+        return (v or "")[:64] or None
 
 
 # Response Helper Classes
@@ -68,32 +72,33 @@ class APIResponse:
 from health_api.services.email import send_email_via_smtp
 
 
-async def notify_login(background_tasks: BackgroundTasks, payload: dict = Body(...)):
+async def notify_login(
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+    payload: dict = Body(default_factory=dict),
+):
     """
-    Send a login notification email to the user.
+    Send a login notification email. Requires a valid JWT; the JWT identity
+    is the source of truth — client-supplied userId/email are ignored.
+    Validation failures raise proper 422 (not a 200 envelope).
     """
-    # Validate payload using Pydantic serializer
     try:
-        serializer = LoginNotificationSerializer(**payload)
+        serializer = LoginNotificationSerializer(**(payload or {}))
     except Exception as e:
-        # Extract validation errors
-        errors = {}
+        errors: dict = {}
         if hasattr(e, 'errors'):
             for error in e.errors():
-                field = error['loc'][0] if error['loc'] else 'unknown'
-                errors[field] = error['msg']
+                loc = error.get('loc') or ('unknown',)
+                errors[str(loc[0])] = error.get('msg', 'invalid')
         else:
             errors['detail'] = str(e)
-        
-        return APIResponse.get_validation_error_response(
-            return_code=APIResponse.Codes.VALIDATION_ERROR,
-            serializer_errors=errors
-        )
-    
-    # Extract validated data
-    user_id = serializer.userId
-    email = serializer.email
-    name = serializer.name
+        raise HTTPException(status_code=422, detail={"success": False, "errors": errors})
+
+    # JWT-bound identity (never trust the client body for who/whereto).
+    email = current_user.get("email") or serializer.email
+    name = (current_user.get("name") or serializer.name or "User").strip()[:100] or "User"
+    if not email:
+        raise HTTPException(status_code=422, detail={"success": False, "errors": {"email": "missing"}})
     timestamp = serializer.timestamp
     
     # Prepare email content

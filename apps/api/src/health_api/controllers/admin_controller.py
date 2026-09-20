@@ -1,4 +1,4 @@
-﻿from fastapi import HTTPException
+﻿from fastapi import HTTPException, Query
 from health_api.core.security import require_admin
 from health_api.schemas.admin import RoleUpdateRequest, UserCreateRequest
 from health_api.repositories.user_repository import user_repository
@@ -19,7 +19,10 @@ from datetime import datetime, timedelta
 # --- User management ---
 
 
-def get_all_users(limit: int = 10, offset: int = 0):
+def get_all_users(
+    limit: int = Query(10, ge=1, le=100, description="Page size (capped at 100)"),
+    offset: int = Query(0, ge=0, description="Page offset"),
+):
     """Get paginated list of users."""
     try:
         users = user_repository.list(limit=limit, offset=offset)
@@ -45,11 +48,8 @@ def create_user(user: UserCreateRequest):
 
 
 def update_user_role(user_id: str, request: RoleUpdateRequest):
-    """Update a user's role (Admin specific)."""
+    """Update a user's role (Admin specific). Role enum enforced by schema."""
     try:
-        if request.role not in ['admin', 'user']:
-            raise HTTPException(status_code=400, detail="Invalid role. Must be 'admin' or 'user'")
-
         user_repository.update_prefs(user_id, {'role': request.role})
         return {"success": True, "message": f"User role updated to {request.role}"}
 
@@ -62,6 +62,8 @@ def update_user_role(user_id: str, request: RoleUpdateRequest):
 
 def delete_user(user_id: str):
     """Delete a user and their associated data (Admin specific)."""
+    if not user_id or len(user_id) > 64:
+        raise HTTPException(status_code=400, detail="Invalid user id")
     try:
         # 1. Delete from Appwrite Auth
         user_repository.delete(user_id)
@@ -106,7 +108,7 @@ def get_admin_stats():
         raise HTTPException(status_code=500, detail="Failed to load stats")
 
 
-def get_recent_activity(limit: int = 10):
+def get_recent_activity(limit: int = Query(10, ge=1, le=100)):
     """Fetch recent activity from all collections."""
     try:
         activity = []
@@ -269,7 +271,7 @@ _MOCK_DETAILED_USERS = [
 ]
 
 
-def get_analytics_users_detailed(limit: int = 20):
+def get_analytics_users_detailed(limit: int = Query(20, ge=1, le=100)):
     """
     Get detailed user list with activity counts.
     Activity is aggregated in three paginated scans total (not 3N queries).
