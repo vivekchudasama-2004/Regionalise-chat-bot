@@ -55,8 +55,28 @@
 .howitworks__fig-svg {
   display: block;
   width: 100%;
-  aspect-ratio: 640 / 220;
   height: auto;
+}
+
+.howitworks__fig-svg--h {
+  display: none;
+  aspect-ratio: 640 / 220;
+}
+
+.howitworks__fig-svg--v {
+  aspect-ratio: 220 / 600;
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .howitworks__fig-svg--h {
+    display: block;
+  }
+
+  .howitworks__fig-svg--v {
+    display: none;
+  }
 }
 
 .howitworks__fig-wire line {
@@ -101,15 +121,25 @@
   min-height: var(--md-sys-target-min);
   padding: 32px 12px;
   border-top: 1px solid var(--health-ai-line);
-  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  border-left: 2px solid transparent;
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .step:last-child {
   border-bottom: 1px solid var(--health-ai-line);
 }
 
+/* No background fills — numeral warms, title follows, hairline rule grows. */
 .step:hover {
-  background: var(--md-sys-color-surface-container-lowest);
+  border-left-color: var(--health-ai-ember);
+}
+
+.step:hover .step__index {
+  color: var(--health-ai-ember-deep);
+}
+
+.step:hover .step__title {
+  color: var(--health-ai-ember-deep);
 }
 
 .step:focus-visible {
@@ -123,6 +153,7 @@
   font-size: 40px;
   line-height: 1;
   color: var(--health-ai-ember);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .step__title {
@@ -133,6 +164,7 @@
   line-height: 1.15;
   letter-spacing: var(--health-ai-display-tracking);
   color: var(--health-ai-ink);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .step__desc {
@@ -177,7 +209,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .step {
+  .step,
+  .step__index,
+  .step__title {
     transition: none;
   }
 }

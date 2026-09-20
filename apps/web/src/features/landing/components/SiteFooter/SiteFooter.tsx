@@ -46,7 +46,7 @@ export default function SiteFooter() {
         <p className="sitefooter__giant" aria-hidden="true">
           Know your
           <br />
-          health.
+          health<span className="sitefooter__giant-dot">.</span>
         </p>
       </div>
       <div className="sitefooter__inner sitefooter__inner--cols">

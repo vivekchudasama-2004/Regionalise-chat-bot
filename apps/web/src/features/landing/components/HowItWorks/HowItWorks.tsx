@@ -18,17 +18,17 @@ export default function HowItWorks({ steps }: { steps: LandingStep[] }) {
         </h2>
         <figure className="howitworks__fig" aria-label="Flow diagram: ask, analyze, act">
           <svg
-            className="howitworks__fig-svg"
+            className="howitworks__fig-svg howitworks__fig-svg--h"
             viewBox="0 0 640 220"
             role="img"
             aria-hidden="true"
             focusable="false"
           >
             <g className="howitworks__fig-wire">
-              <line x1="150" y1="110" x2="272" y2="110" />
-              <line x1="368" y1="110" x2="490" y2="110" />
-              <path d="M272 110 l-12 -6 v12 z" />
-              <path d="M490 110 l-12 -6 v12 z" />
+              <line x1="152" y1="110" x2="278" y2="110" />
+              <line x1="362" y1="110" x2="488" y2="110" />
+              <path d="M278 110 l-12 -6 v12 z" />
+              <path d="M488 110 l-12 -6 v12 z" />
             </g>
             <g className="howitworks__fig-nodes">
               <circle cx="110" cy="110" r="40" />
@@ -42,6 +42,35 @@ export default function HowItWorks({ steps }: { steps: LandingStep[] }) {
               <text x="110" y="124" className="howitworks__fig-sub">01</text>
               <text x="320" y="124" className="howitworks__fig-sub">02</text>
               <text x="530" y="124" className="howitworks__fig-sub">03</text>
+            </g>
+          </svg>
+          {/* Vertical variant for small screens: the horizontal wire shrinks
+            labels to ~6px at 320px wide. Same nodes, top-down flow. */}
+          <svg
+            className="howitworks__fig-svg howitworks__fig-svg--v"
+            viewBox="0 0 220 600"
+            role="img"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <g className="howitworks__fig-wire">
+              <line x1="110" y1="122" x2="110" y2="236" />
+              <line x1="110" y1="322" x2="110" y2="436" />
+              <path d="M110 236 l-6 -12 h12 z" />
+              <path d="M110 436 l-6 -12 h12 z" />
+            </g>
+            <g className="howitworks__fig-nodes">
+              <circle cx="110" cy="80" r="40" />
+              <circle cx="110" cy="280" r="40" />
+              <circle cx="110" cy="480" r="40" />
+            </g>
+            <g className="howitworks__fig-labels">
+              <text x="110" y="76">Ask</text>
+              <text x="110" y="276">Analyze</text>
+              <text x="110" y="476">Act</text>
+              <text x="110" y="94" className="howitworks__fig-sub">01</text>
+              <text x="110" y="294" className="howitworks__fig-sub">02</text>
+              <text x="110" y="494" className="howitworks__fig-sub">03</text>
             </g>
           </svg>
           <figcaption className="howitworks__fig-cap">Fig. 02 — ask, analyze, act</figcaption>

@@ -56,7 +56,7 @@
   min-height: var(--md-sys-target-min);
   padding: 32px 12px;
   border-top: 1px solid var(--health-ai-line);
-  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  border-left: 2px solid transparent;
 }
 
 .feature-row:last-child {
@@ -64,11 +64,15 @@
 }
 
 .feature-row:hover {
-  background: var(--md-sys-color-surface-container-lowest);
+  border-left-color: var(--health-ai-ember);
 }
 
 .feature-row:hover .feature-row__icon {
   background: var(--health-ai-ember-deep);
+}
+
+.feature-row:hover .feature-row__title {
+  color: var(--health-ai-ember-deep);
 }
 
 .feature-row:focus-visible {
@@ -121,6 +125,7 @@
   line-height: 1.15;
   letter-spacing: var(--health-ai-display-tracking);
   color: var(--health-ai-ink);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .feature-row__desc {
@@ -178,8 +183,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .feature-row,
-  .feature-row__icon {
+  .feature-row__icon,
+  .feature-row__title {
     transition: none;
   }
 

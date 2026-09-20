@@ -19,12 +19,16 @@
   padding: 72px var(--md-sys-container-padding-mobile) 0;
   font-family: var(--health-ai-font-display);
   font-weight: 700;
-  font-size: clamp(56px, 12vw, 148px);
-  line-height: 0.95;
+  font-size: clamp(60px, 13vw, 160px);
+  line-height: 0.92;
   letter-spacing: var(--health-ai-display-tracking);
   color: var(--health-ai-on-night);
   text-wrap: balance;
   user-select: none;
+}
+
+.sitefooter__giant-dot {
+  color: var(--health-ai-ember-soft);
 }
 
 .sitefooter__inner {

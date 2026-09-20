@@ -60,15 +60,13 @@
   padding: 32px 24px;
   border-right: 1px solid var(--health-ai-line);
   border-bottom: 1px solid var(--health-ai-line);
-  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
+/* Calm hover: ember frame + icon invert + arrow nudge. No lift, no fill. */
 .productgrid__cell:hover {
-  background: var(--md-sys-color-surface-container-lowest);
   border-color: var(--health-ai-ember);
-  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px var(--health-ai-ember);
 }
 
 .productgrid__cell:focus-within {
@@ -235,10 +233,6 @@
   .productgrid__icon,
   .productgrid__link-icon {
     transition: none;
-  }
-
-  .productgrid__cell:hover {
-    transform: none;
   }
 
   .productgrid__cell:hover .productgrid__icon {
