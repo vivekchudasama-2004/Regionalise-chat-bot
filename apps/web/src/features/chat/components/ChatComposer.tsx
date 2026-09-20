@@ -50,9 +50,13 @@ function ChatComposer({
     if (seedText && lastSeed === seedText) onSeedConsumed?.();
   }, [seedText, lastSeed, onSeedConsumed]);
 
+  // Backend caps chat text at 1000 chars — enforce the same limit here
+  // so users get instant feedback instead of a 422 after send.
+  const CHAT_MAX_CHARS = 1000;
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const text = input.trim();
+    const text = input.trim().slice(0, CHAT_MAX_CHARS);
     if (!text || isTyping) return;
     setInput('');
     onSend(text);
@@ -82,11 +86,12 @@ function ChatComposer({
           <input
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => setInput(e.target.value.slice(0, CHAT_MAX_CHARS))}
             placeholder={isRecording ? 'Listening...' : placeholder}
             className="convo-field"
             disabled={isTyping || isRecording}
             aria-label={placeholder}
+            maxLength={CHAT_MAX_CHARS}
           />
           {isTyping ? (
             <button

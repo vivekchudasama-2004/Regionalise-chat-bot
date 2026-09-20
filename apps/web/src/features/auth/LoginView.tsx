@@ -23,10 +23,19 @@ export default function LoginPage() {
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            setError('Please enter a valid email address.');
+            return;
+        }
+        if (!password || password.length < 8) {
+            setError('Password must be at least 8 characters.');
+            return;
+        }
         setLoading(true);
         setError(null);
         try {
-            await login(email, password);
+            await login(cleanEmail, password);
             router.push('/dashboard');
         } catch (err: unknown) {
             console.error(err);
@@ -70,6 +79,7 @@ export default function LoginPage() {
                         value={password}
                         onChange={setPassword}
                         autoComplete="current-password"
+                        minLength={8}
                     />
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
                         <Link href="/reset-password" className="authconsole__link" style={{ fontSize: 13 }}>

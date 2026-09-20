@@ -82,15 +82,22 @@ export default function ProfilePage() {
 
     const handleSave = async () => {
         if (!user) return;
+        const cleanName = displayName.trim();
+        if (cleanName.length < 1 || cleanName.length > 100) {
+            const msg = 'Display name must be 1–100 characters.';
+            setMessage(msg);
+            toast.error(msg);
+            return;
+        }
         setSaving(true);
         setMessage('');
 
         try {
             let changesMade = false;
 
-            // Update Display Name
-            if (displayName !== user.displayName) {
-                await account.updateName(displayName);
+            // Update Display Name (trimmed, length-checked)
+            if (cleanName !== (user.displayName || '')) {
+                await account.updateName(cleanName);
                 changesMade = true;
             }
 

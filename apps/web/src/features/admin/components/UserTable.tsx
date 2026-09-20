@@ -90,6 +90,24 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
 
     const handleCreateUser = async (e: React.FormEvent) => {
         e.preventDefault();
+        const cleanName = newUser.name.trim();
+        const cleanEmail = newUser.email.trim().toLowerCase();
+        if (cleanName.length < 1 || cleanName.length > 100) {
+            setCreateError('Full name must be 1–100 characters.');
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            setCreateError('Please enter a valid email address.');
+            return;
+        }
+        if (newUser.password.length < 8 || newUser.password.length > 128) {
+            setCreateError('Password must be 8–128 characters.');
+            return;
+        }
+        if (newUser.role !== 'admin' && newUser.role !== 'user') {
+            setCreateError('Invalid role.');
+            return;
+        }
         setCreating(true);
         setCreateError(null);
 
@@ -97,7 +115,7 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                         const res = await authedFetch(`${API_BASE_URL}/admin/users`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newUser)
+                body: JSON.stringify({ name: cleanName, email: cleanEmail, password: newUser.password, role: newUser.role })
             });
 
             if (!res.ok) {
@@ -218,6 +236,8 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                                 <input
                                     type="text"
                                     required
+                                    minLength={1}
+                                    maxLength={100}
                                     value={newUser.name}
                                     onChange={e => setNewUser({ ...newUser, name: e.target.value })}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
@@ -229,6 +249,7 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                                 <input
                                     type="email"
                                     required
+                                    maxLength={254}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
                                     value={newUser.email}
                                     onChange={e => setNewUser({ ...newUser, email: e.target.value })}
@@ -237,11 +258,12 @@ export default function UserTable({ refreshTrigger }: UserTableProps) {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-medium text-neutral-400 mb-1">Password</label>
+                                <label className="block text-xs font-medium text-neutral-400 mb-1">Password (min 8 characters)</label>
                                 <input
                                     type="password"
                                     required
-                                    minLength={6}
+                                    minLength={8}
+                                    maxLength={128}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
                                     value={newUser.password}
                                     onChange={e => setNewUser({ ...newUser, password: e.target.value })}

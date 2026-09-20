@@ -38,17 +38,31 @@ export default function SignupPage() {
     const { signup, updatePreferences } = useAuth();
     const { secondsLeft, canResend, restart } = useResendTimer();
 
+    const validateDetails = (): string | null => {
+        const cleanName = name.trim();
+        const cleanEmail = email.trim().toLowerCase();
+        if (cleanName.length < 1 || cleanName.length > 100) return 'Please enter your full name (1–100 characters).';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return 'Please enter a valid email address.';
+        if (password.length < 8 || password.length > 128) return 'Password must be 8–128 characters.';
+        return null;
+    };
+
     const handleSendOtp = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!consent) {
             setError('Please accept the Privacy Policy and Terms to continue.');
             return;
         }
+        const detailsError = validateDetails();
+        if (detailsError) {
+            setError(detailsError);
+            return;
+        }
         setLoading(true);
         setError(null);
 
         try {
-            await apiClient.sendOtp(email, name);
+            await apiClient.sendOtp(email.trim().toLowerCase(), name.trim());
             setStep('OTP');
             restart();
         } catch (err: unknown) {
@@ -81,15 +95,26 @@ export default function SignupPage() {
             setStep('DETAILS');
             return;
         }
+        const detailsError = validateDetails();
+        if (detailsError) {
+            setError(detailsError);
+            setStep('DETAILS');
+            return;
+        }
+        const cleanOtp = otp.trim();
+        if (!/^\d{6}$/.test(cleanOtp)) {
+            setError('Please enter the 6-digit verification code.');
+            return;
+        }
         setLoading(true);
         setError(null);
 
         try {
             // 1. Verify OTP
-            await apiClient.verifyOtp(email, otp);
+            await apiClient.verifyOtp(email.trim().toLowerCase(), cleanOtp);
 
             // 2. Create Account (Appwrite)
-            await signup(email, password, name);
+            await signup(email.trim().toLowerCase(), password, name.trim());
 
             // 3. Record versioned consent evidence in the user's own prefs.
             // Account + session already exist, so a prefs-write failure must
@@ -184,11 +209,12 @@ export default function SignupPage() {
 
                                     <PasswordField
                                         id="password"
-                                        label="Password"
+                                        label="Password (min 8 characters)"
                                         value={password}
                                         onChange={setPassword}
                                         autoComplete="new-password"
                                         showMeter
+                                        minLength={8}
                                     />
 
                                     <label
