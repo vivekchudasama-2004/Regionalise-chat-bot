@@ -28,8 +28,9 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# Anchored: bare `lib/` also matched apps/web/src/shared/lib/** (source!).
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -117,7 +118,8 @@ git_log_full.txt
 # ==========================================
 ml/artifacts/
 ml/data/
-model/
+# Anchored: bare `model/` also matched apps/web/src/features/*/model/** (source!).
+/model/
 model_4bit/
 dataset/
 *.pth

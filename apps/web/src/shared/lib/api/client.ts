@@ -51,12 +51,15 @@ class ApiClient {
         });
     }
 
-    // Translation endpoint (typed; replaces raw fetch in chat screens)
+    // Translation endpoint (authenticated: backend requires a user JWT).
     async translateTexts(texts: string[], targetLang: string): Promise<string[]> {
+        const cleanTexts = texts.map((t) => (t || '').slice(0, 2000));
+        const cleanLang = (targetLang || '').trim().toLowerCase().slice(0, 10);
+        const { getAuthHeaders } = await import('./auth');
         const response = await fetch(`${API_BASE_URL}/translate`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ texts, target_lang: targetLang }),
+            headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+            body: JSON.stringify({ texts: cleanTexts.slice(0, 20), target_lang: cleanLang }),
         });
         if (!response.ok) {
             const err = new Error('Translation failed') as Error & { status?: number };
@@ -67,13 +70,15 @@ class ApiClient {
         return (data.translated_texts || []) as string[];
     }
 
-    // Speech-to-text endpoint (typed; replaces raw fetch in chat screens)
+    // Speech-to-text endpoint (authenticated: backend requires a user JWT).
     async speechToText(file: Blob, language: string): Promise<string> {
         const formData = new FormData();
         formData.append('file', file, 'recording.webm');
-        formData.append('language', language);
+        formData.append('language', (language || '').trim().slice(0, 10));
+        const { getAuthHeaders } = await import('./auth');
         const response = await fetch(`${API_BASE_URL}/speech/stt`, {
             method: 'POST',
+            headers: { ...(await getAuthHeaders()) },
             body: formData,
         });
         if (!response.ok) {
@@ -85,13 +90,14 @@ class ApiClient {
         return (data.text || '') as string;
     }
 
-    // Text-to-speech endpoint (typed blob; replaces raw fetch in useTts).
+    // Text-to-speech endpoint (authenticated: backend requires a user JWT).
     // Signal stays caller-owned so a new tap can abort an in-flight request.
     async textToSpeechBlob(text: string, language: string, signal: AbortSignal): Promise<Blob> {
+        const { getAuthHeaders } = await import('./auth');
         const response = await fetch(`${API_BASE_URL}/speech/tts`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, language }),
+            headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+            body: JSON.stringify({ text: (text || '').trim().slice(0, 4000), language: (language || '').trim().slice(0, 10) }),
             signal,
         });
         if (!response.ok) {
@@ -135,15 +141,18 @@ class ApiClient {
         return responseData;
     }
 
-    // Hospital endpoints
+    // Hospital endpoints (mirrors backend Query bounds: lat ±90, lng ±180, query ≤200)
     async searchHospitals(location: { lat: number, lng: number }, query?: string, token?: string) {
-        const params = new URLSearchParams({
-            lat: location.lat.toString(),
-            lng: location.lng.toString()
-        });
+        const lat = Math.min(90, Math.max(-90, Number(location.lat)));
+        const lng = Math.min(180, Math.max(-180, Number(location.lng)));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            throw new Error('Invalid location coordinates');
+        }
+        const params = new URLSearchParams({ lat: String(lat), lng: String(lng) });
 
-        if (query) {
-            params.append('query', query);
+        const cleanQuery = (query || '').trim().slice(0, 200);
+        if (cleanQuery) {
+            params.append('query', cleanQuery);
         }
 
         return this.request(`/hospitals/search?${params.toString()}`, {
