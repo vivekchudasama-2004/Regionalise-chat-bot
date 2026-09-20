@@ -50,7 +50,15 @@ services:
         sync: false
       - key: APPWRITE_OTP_COLLECTION_ID
         sync: false
-      - key: SMTP_USER
-        sync: false
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USERNAME
+        sync: false          # Brevo login email (SMTP key owner)
       - key: SMTP_PASSWORD
-        sync: false
+        sync: false          # Brevo SMTP key (SMTP & API -> SMTP keys)
+      - key: SMTP_FROM
+        sync: false          # verified Brevo sender; defaults to SMTP_USERNAME
+      - key: SMTP_USER
+        sync: false          # legacy Gmail fallback username
