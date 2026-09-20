@@ -63,7 +63,7 @@ def _replay_slices(text: str, step: int = 80):
 # DataFrame LRU + pandas agent live in services/pandas_agent (threadpool-only;
 # the controller never touches pandas/CSV on the event loop).
 
-async def chat_endpoint(request: ChatRequest, http_request: Request | None = None):
+async def chat_endpoint(request: ChatRequest, http_request: Request):
     from fastapi.concurrency import run_in_threadpool
 
     async def _disconnected() -> bool:
